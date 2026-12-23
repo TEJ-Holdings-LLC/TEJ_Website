@@ -1,0 +1,7 @@
+# Tells Netlify where the applications function lives.
+# The site itself is still published straight from the repo, as before.
+[build]
+  publish = "."
+
+[functions]
+  directory = "netlify/functions"

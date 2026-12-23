@@ -1,0 +1,4 @@
+# Keep stored applications and server code off the public website.
+/_data/*      /404.html  404!
+/netlify/*    /404.html  404!
+/_data        /404.html  404!
