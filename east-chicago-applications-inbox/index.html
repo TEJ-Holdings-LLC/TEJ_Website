@@ -44,6 +44,13 @@ header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop
 .card p{color:var(--mute);font-size:14.5px;line-height:1.5;margin-bottom:22px}
 .card input{width:100%;font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);outline:none}
 .card input:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 4px rgba(226,86,11,.15)}
+.pwx{position:relative}
+.pwx input{padding-right:54px}
+.pwx input::-ms-reveal,.pwx input::-ms-clear{display:none}
+.eye{all:unset;cursor:pointer;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:11px;display:grid;place-items:center;color:var(--mute)}
+.eye:hover{color:var(--brand);background:rgba(226,86,11,.08)}
+.eye:focus-visible{outline:3px solid rgba(226,86,11,.45);outline-offset:1px}
+.eye[aria-pressed=true]{color:var(--brand)}
 .rem{display:flex;align-items:center;gap:8px;justify-content:flex-start;margin:12px 2px 0;font-size:13.5px;color:var(--mute);font-weight:600;cursor:pointer}
 .rem input{width:17px;height:17px;accent-color:var(--brand)}
 .go{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;margin-top:18px;padding:14px;border-radius:14px;background:var(--brand);color:#fff;font-weight:800;font-size:15.5px;text-align:center}
@@ -61,7 +68,7 @@ header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop
   <h1>Applications Inbox</h1>
   <p>Tenant applications for 1300 W 145th Street, East Chicago. Enter the Inbox password to continue.</p>
   <input type="text" name="username" value="TEJ Holdings Inbox" autocomplete="username" hidden>
-  <input id="pw" type="password" autocomplete="current-password" placeholder="Inbox Password" aria-label="Inbox Password" required>
+  <div class="pwx"><input id="pw" type="password" autocomplete="current-password" placeholder="Inbox Password" aria-label="Inbox Password" required><button type="button" class="eye" id="eye" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <label class="rem"><input type="checkbox" id="rem">Remember on This Device</label>
   <button class="go" id="go" type="submit">Open Inbox</button>
   <div class="er" id="er" hidden></div>
@@ -102,8 +109,11 @@ function open(c){
  if(!$("#fY").src)$("#fY").src="../east-chicago-yard-application/?inbox=1&v="+v+"#subs";
  pick(location.hash==="#yard"?"yard":"truck");
 }
-function lock(msg){clearPw();$("#fT").removeAttribute("src");$("#fY").removeAttribute("src");$("#app").hidden=true;$("#lock").hidden=false;$("#pw").value="";const er=$("#er");er.hidden=!msg;er.textContent=msg||"";setTimeout(()=>$("#pw").focus(),50)}
-$("#lf").onsubmit=async e=>{e.preventDefault();const p=$("#pw").value;if(!p)return;const b=$("#go"),er=$("#er");b.setAttribute("aria-busy","true");b.textContent="Checking…";er.hidden=true;
+const EYE_ON=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,EYE_OFF=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.5M6.5 6.6C3.8 8.3 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>`;
+function showPw(on){const i=$("#pw"),b=$("#eye");i.type=on?"text":"password";b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("aria-label",on?"Hide password":"Show password");b.title=on?"Hide password":"Show password";b.innerHTML=on?EYE_OFF:EYE_ON}
+$("#eye").onclick=()=>{const i=$("#pw"),on=i.type==="password";const a=i.selectionStart,z=i.selectionEnd;showPw(on);i.focus();try{i.setSelectionRange(a,z)}catch(e){}};
+function lock(msg){showPw(false);clearPw();$("#fT").removeAttribute("src");$("#fY").removeAttribute("src");$("#app").hidden=true;$("#lock").hidden=false;$("#pw").value="";const er=$("#er");er.hidden=!msg;er.textContent=msg||"";setTimeout(()=>$("#pw").focus(),50)}
+$("#lf").onsubmit=async e=>{e.preventDefault();const p=$("#pw").value;if(!p)return;showPw(false);const b=$("#go"),er=$("#er");b.setAttribute("aria-busy","true");b.textContent="Checking…";er.hidden=true;
  try{const c=await check(p);if(!c){er.textContent="That password isn't right. Please try again.";er.hidden=false;$("#pw").select()}else{setPw(p,$("#rem").checked);open(c)}}
  catch(x){er.textContent="Couldn't reach the server. Check your connection and try again.";er.hidden=false}
  finally{b.removeAttribute("aria-busy");b.textContent="Open Inbox"}};
