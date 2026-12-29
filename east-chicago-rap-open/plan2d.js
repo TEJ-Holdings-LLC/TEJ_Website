@@ -24,6 +24,7 @@
     </defs><g clip-path="url(#cVB)">`);
     o.push(`<rect x="${VB[0]}" y="${VB[1]}" width="${VB[2]}" height="${VB[3]}" class="base-bg"/>`);
     o.push(`<image id="baseImg" x="${VB[0]}" y="${VB[1]}" width="${VB[2]}" height="${VB[3]}" preserveAspectRatio="none" href=""/>`);
+    o.push(`<image id="zoomImg" x="0" y="0" width="1" height="1" preserveAspectRatio="none" href="" style="display:none"/>`);   // sharper detail, rendered for the zoomed-in area
     // annotations
     o.push(`<path d="${path(D.boundary, true)}" class="prop"/>`);
     const S = global.SiteSim.paths; const thinP = (pp, k) => pp.p.filter((_, i) => i % k === 0).concat([pp.p[pp.p.length - 1]]);
@@ -43,7 +44,7 @@
     o.push('</g></svg>');
     el.innerHTML = `<div class="plan-loading" id="planLoading"><span></span>Rendering site plan…</div>` + o.join('');
     return {
-      svg: el.querySelector('svg'), img: el.querySelector('#baseImg'), loading: el.querySelector('#planLoading'),
+      svg: el.querySelector('svg'), img: el.querySelector('#baseImg'), zimg: el.querySelector('#zoomImg'), loading: el.querySelector('#planLoading'),
       q: (s) => el.querySelector(s),
       cache: {}
     };
@@ -76,5 +77,95 @@
     }
     for (const id in h.els) if (!seen[id]) h.els[id].style.display = 'none';
   }
-  global.Plan2D = { build, update, setBase, WIN };
+
+  // ---------- zoom & pan (wheel / pinch / drag / double-click / buttons) ----------
+  function attachZoom(h, el, opt) {
+    const svg = h.svg; svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    const Z = h.z = { full: null, view: null, anim: null, tileKey: '', tileTimer: 0, opt };
+    const ui = document.createElement('div'); ui.className = 'pz';
+    ui.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Show the whole site" class="pz-reset">Reset</button>';
+    el.appendChild(ui);
+    ui.addEventListener('pointerdown', e => e.stopPropagation());
+    ui.querySelector('[data-z=in]').onclick = () => zoomBy(h, 1.6);
+    ui.querySelector('[data-z=out]').onclick = () => zoomBy(h, 1 / 1.6);
+    ui.querySelector('[data-z=reset]').onclick = () => animTo(h, Object.assign({}, Z.full));
+    const toSvg = (cx, cy) => { const r = el.getBoundingClientRect(), v = Z.view; return [v.x + (cx - r.left) / r.width * v.w, v.y + (cy - r.top) / r.height * v.h]; };
+    el.addEventListener('wheel', e => {
+      if (!Z.view) return; e.preventDefault();
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+      const f = Math.exp(-Math.max(-0.5, Math.min(0.5, dy * (e.ctrlKey ? 0.01 : 0.0018))));
+      zoomAround(h, f, toSvg(e.clientX, e.clientY)); }, { passive: false });
+    const ptrs = new Map(); let last = null, moved = 0;
+    el.addEventListener('pointerdown', e => { if (!Z.view) return; el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); Z.anim = null; moved = 0; el.classList.add('grab'); });
+    el.addEventListener('pointermove', e => {
+      if (!ptrs.has(e.pointerId)) return; const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      const r = el.getBoundingClientRect(), k = Z.view.w / r.width;
+      if (ptrs.size >= 2) {
+        const other = [...ptrs.entries()].find(([id]) => id !== e.pointerId)[1];
+        const d1 = Math.hypot(prev[0] - other[0], prev[1] - other[1]), d2 = Math.hypot(e.clientX - other[0], e.clientY - other[1]);
+        if (d1 > 0 && d2 > 0) zoomAround(h, d2 / d1, toSvg((e.clientX + other[0]) / 2, (e.clientY + other[1]) / 2));
+        setView(h, { x: Z.view.x - (e.clientX - prev[0]) / 2 * k, y: Z.view.y - (e.clientY - prev[1]) / 2 * k, w: Z.view.w, h: Z.view.h });
+      } else { setView(h, { x: Z.view.x - (e.clientX - prev[0]) * k, y: Z.view.y - (e.clientY - prev[1]) * k, w: Z.view.w, h: Z.view.h }); }
+      moved += Math.abs(e.clientX - prev[0]) + Math.abs(e.clientY - prev[1]);
+    });
+    const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) el.classList.remove('grab'); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('dblclick', e => { if (!Z.view) return; const p = toSvg(e.clientX, e.clientY), v = Z.view, k = 0.5; animTo(h, { x: p[0] - (p[0] - v.x) * k, y: p[1] - (p[1] - v.y) * k, w: v.w * k, h: v.h * k }); });
+    if (window.ResizeObserver) new ResizeObserver(() => refit(h)).observe(el);
+    refit(h);
+  }
+  const MAXZ = 6;
+  function fitView(h) {
+    const el = h.svg.parentNode, W = el.clientWidth, H = el.clientHeight; if (!W || !H) return null;
+    const padB = h.z.opt.padBottom ? h.z.opt.padBottom() : 24, padT = 14, padX = 12;
+    const aw = Math.max(80, W - 2 * padX), ah = Math.max(80, H - padB - padT);
+    // tall screens (phones): fit the yard and its streets, not the whole wide surroundings
+    const FX0 = W < H * 0.9 ? -110 : VB[0], FX1 = W < H * 0.9 ? 730 : VB[0] + VB[2];
+    const s = Math.min(aw / (FX1 - FX0), ah / VB[3]);                       // px per foot when the whole site is shown
+    const vw = Math.max(W / s, 1), vh = H / s;
+    return { x: (FX0 + FX1) / 2 - vw / 2, y: VB[1] - (padT + (ah - VB[3] * s) / 2) / s, w: vw, h: vh };
+  }
+  function refit(h) {
+    if (!h || !h.z) return; const Z = h.z, f = fitView(h); if (!f) return;
+    const old = Z.full, v = Z.view; Z.full = f;
+    if (!v || !old || Math.abs(v.w - old.w) < 1e-6 * old.w) setView(h, Object.assign({}, f));   // not zoomed: show the whole site
+    else { const z = old.w / v.w, cx = v.x + v.w / 2, cy = v.y + v.h / 2, nw = f.w / z, nh = f.h / z; setView(h, { x: cx - nw / 2, y: cy - nh / 2, w: nw, h: nh }); }
+  }
+  function clampView(h, v) {
+    const F = h.z.full; v.w = Math.min(F.w, Math.max(F.w / MAXZ, v.w)); v.h = v.w * F.h / F.w;
+    const bx0 = Math.min(F.x, VB[0]), bx1 = Math.max(F.x + F.w, VB[0] + VB[2]), by0 = Math.min(F.y, VB[1]), by1 = Math.max(F.y + F.h, VB[1] + VB[3]);
+    v.x = Math.max(bx0, Math.min(bx1 - v.w, v.x)); v.y = Math.max(by0, Math.min(by1 - v.h, v.y)); return v;
+  }
+  function setView(h, v) {
+    const Z = h.z; if (!Z.full) return; Z.view = clampView(h, v);
+    h.svg.setAttribute('viewBox', [Z.view.x, Z.view.y, Z.view.w, Z.view.h].map(n => n.toFixed(2)).join(' '));
+    const zoomed = Z.full.w / Z.view.w > 1.02; h.svg.parentNode.classList.toggle('zoomed', zoomed);
+    clearTimeout(Z.tileTimer); Z.tileTimer = setTimeout(() => tile(h), 260);
+  }
+  function zoomAround(h, f, p) { const v = h.z.view, nw = v.w / f, k = nw / v.w; setView(h, { x: p[0] - (p[0] - v.x) * k, y: p[1] - (p[1] - v.y) * k, w: nw, h: v.h * k }); }
+  function zoomBy(h, f) { const v = h.z.view; const target = clampView(h, { x: v.x + v.w / 2 - v.w / f / 2, y: v.y + v.h / 2 - v.h / f / 2, w: v.w / f, h: v.h / f }); animTo(h, target); }
+  function animTo(h, to) {
+    const Z = h.z, from = Object.assign({}, Z.view), t0 = performance.now(); to = clampView(h, Object.assign({}, to)); Z.anim = true;
+    (function step(now) { if (!Z.anim) return; const k = Math.min(1, (now - t0) / 260), e = 1 - Math.pow(1 - k, 3);
+      setView(h, { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, w: from.w + (to.w - from.w) * e, h: from.h + (to.h - from.h) * e });
+      if (k < 1) requestAnimationFrame(step); else Z.anim = null; })(t0);
+  }
+  // when zoomed in, render the visible part of the site again at screen resolution so it stays sharp
+  function tile(h) {
+    const Z = h.z, R = Z.opt.renderer && Z.opt.renderer(), night = Z.opt.night ? Z.opt.night() : false;
+    if (!R || !Z.view || Z.full.w / Z.view.w < 1.45) return;
+    const v = Z.view, x0 = Math.max(VB[0], v.x), x1 = Math.min(VB[0] + VB[2], v.x + v.w), y0 = Math.max(VB[1], v.y), y1 = Math.min(VB[1] + VB[3], v.y + v.h);
+    if (x1 - x0 < 5 || y1 - y0 < 5) return;
+    const el = h.svg.parentNode, dpr = Math.min(window.devicePixelRatio || 1, R.lowPower ? 1.5 : 2);
+    const pxPerU = el.clientWidth / v.w * dpr, cap = R.lowPower ? 1600 : 2600;
+    let pw = Math.round((x1 - x0) * pxPerU), ph = Math.round((y1 - y0) * pxPerU); const sc = Math.min(1, cap / Math.max(pw, ph)); pw = Math.max(64, Math.round(pw * sc)); ph = Math.max(64, Math.round(ph * sc));
+    const key = [x0, x1, y0, y1, pw, ph, night].map(n => typeof n === 'number' ? n.toFixed(1) : n).join(',');
+    if (key === Z.tileKey) return;
+    try {
+      const url = R.renderTop({ x0, x1, y0: -y1, y1: -y0 }, pw, ph, night);
+      Z.tileKey = key; const z = h.zimg; z.setAttribute('x', x0); z.setAttribute('y', y0); z.setAttribute('width', x1 - x0); z.setAttribute('height', y1 - y0); z.setAttribute('href', url); z.style.display = '';
+    } catch (e) { console.error(e); }
+  }
+  function nightChanged(h) { if (!h || !h.z) return; h.zimg.style.display = 'none'; h.z.tileKey = ''; tile(h); }
+  global.Plan2D = { build, update, setBase, WIN, attachZoom, refit, nightChanged };
 })(window);

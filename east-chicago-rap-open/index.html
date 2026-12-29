@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>East Chicago - Rendering (RAP + Open)</title>
-<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=3.10">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3.10">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=3.11">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3.11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -162,16 +162,47 @@ body.paused .plan .route{animation:none}
   .hint{display:none} .dock{bottom:14px;flex-wrap:wrap;justify-content:center;width:calc(100% - 28px)}
   .gallery{flex-direction:column} .gallery figure{flex:none!important;width:100%} .facts{grid-template-columns:1fr 1fr}
 }
+
+/* plan zoom controls */
+.planwrap{touch-action:none;cursor:grab}
+.planwrap.grab{cursor:grabbing}
+.pz{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:6px;z-index:4}
+.pz button{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--glass-b);box-shadow:var(--shadow);font-size:22px;font-weight:800;color:var(--ink);line-height:1}
+.pz button:hover{background:var(--paper)}
+.pz button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.pz .pz-reset{font-size:11px;font-weight:800;height:30px}
+.pdet,.pdet-x{display:none}
+@media (max-width: 980px){
+  .stats{left:10px;right:10px;top:10px;padding:10px 12px} .stats .eyebrow{font-size:10px}
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px} .kpi{padding:8px 9px} .kpi[style]{grid-column:auto!important} .kpi b{font-size:16px} .kpi span{font-size:10.5px}
+  .dock{gap:2px;padding:5px} .dock button{padding:9px 10px;font-size:12.5px}
+  .pz{right:10px;top:10px} .pz button{width:38px;height:38px}
+  .pdet{all:unset;display:block;position:absolute;left:10px;top:10px;z-index:4;cursor:pointer;padding:10px 14px;border-radius:12px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--glass-b);box-shadow:var(--shadow);font-size:13px;font-weight:800;color:var(--ink)}
+  #v2d.on{grid-template-columns:minmax(0,1fr)}
+  aside.side{display:block;position:absolute;left:0;right:0;bottom:0;max-height:78%;z-index:9;border-left:0;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);transform:translateY(105%);transition:transform .25s ease;padding:22px 20px 26px}
+  body.det aside.side{transform:none}
+  .pdet-x{all:unset;display:grid;position:absolute;right:12px;top:10px;width:40px;height:40px;place-items:center;cursor:pointer;font-size:26px;font-weight:700;color:var(--mute)}
+  #vbefore{padding:20px 14px 30px} .before-head h1 br{display:none} .cta{padding:12px 16px}
+  .facts{gap:10px} .fact{padding:12px 14px} .fact b{font-size:20px}
+}
+@media (max-width: 480px){
+  header{padding:0 8px;gap:6px} .brand{flex:none} .brand .logo{height:28px;padding:2px 4px} .brand .logo img{height:20px}
+  nav.tabs{padding:3px;gap:1px;min-width:0} nav.tabs button{padding:7px 8px;font-size:11.5px} .mode{padding:3px} .mode button{padding:7px 8px}
+}
+@media (max-width: 380px){
+  .brand .logo img{height:17px} nav.tabs button{padding:6px 6px;font-size:11px} .dock button{padding:8px 8px;font-size:12px} .dock .sep{margin:6px 0} .mode button{padding:6px 6px} .mode svg{width:14px;height:14px}
+}
+@media (prefers-reduced-motion: reduce){ aside.side{transition:none} }
 </style>
 </head>
 <body class="paused">
 <header>
-  <div class="brand"><div class="logo"><img src="logo.png?v=3.10" alt="TejHoldings"></div>
+  <div class="brand"><div class="logo"><img src="logo.png?v=3.11" alt="TejHoldings"></div>
     <div class="addr"><b>1300 W 145th Street · East Chicago, IN</b><span>Industrial Outdoor Storage — Truck &amp; Trailer Yard</span></div></div>
   <nav class="tabs" id="tabs">
-    <button data-v="vbefore">Site Today</button>
+    <button data-v="vbefore" class="on">Site Today</button>
     <button data-v="v2d">Site Plan</button>
-    <button data-v="v3d" class="on">3D Model</button>
+    <button data-v="v3d">3D Model</button>
   </nav>
   <div class="mode" id="mode">
     <button data-m="day" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><span>Day</span></button>
@@ -179,17 +210,17 @@ body.paused .plan .route{animation:none}
   </div>
 </header>
 <main>
-  <section class="view" id="vbefore">
+  <section class="view on" id="vbefore">
     <div class="before-head">
       <div><div class="eyebrow" style="font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--brand);text-transform:uppercase">The site today</div>
-        <h1>3.99 acres of raw land between<br>the CSX wye tracks</h1>
+        <h1>3.99 acres of raw land between <br>the CSX wye tracks</h1>
         <p>APN 45-03-29-501-002.000-024 · north side of W 145th Street, between the CSX West Wye and East Wye, next to Sheffield Metals International.</p></div>
       <button class="cta" data-go="v3d">See it developed →</button>
     </div>
     <div class="gallery">
-      <figure style="flex:1.624"><img src="site-1.png?v=3.10" alt="Site today — aerial"><figcaption>Looking north from W 145th Street</figcaption></figure>
-      <figure style="flex:0.852"><img src="site-2.png?v=3.10" alt="Site today — context"><figcaption>Top view · between the CSX West &amp; East Wye</figcaption></figure>
-      <figure style="flex:1.009"><img src="site-3.png?v=3.10" alt="Site today — close"><figcaption>Looking south toward W 145th Street</figcaption></figure>
+      <figure style="flex:1.624"><img src="site-1.png?v=3.11" alt="Site today — aerial"><figcaption>Looking north from W 145th Street</figcaption></figure>
+      <figure style="flex:0.852"><img src="site-2.png?v=3.11" alt="Site today — context"><figcaption>Top view · between the CSX West &amp; East Wye</figcaption></figure>
+      <figure style="flex:1.009"><img src="site-3.png?v=3.11" alt="Site today — close"><figcaption>Looking south toward W 145th Street</figcaption></figure>
     </div>
     <div class="facts">
       <div class="fact"><b>3.99 AC</b><span>173,675 SF site</span></div>
@@ -201,7 +232,9 @@ body.paused .plan .route{animation:none}
 
   <section class="view" id="v2d">
     <div class="planwrap" id="planwrap"></div>
+    <button type="button" class="pdet" id="pdet">Site Details</button>
     <aside class="side">
+      <button type="button" class="pdet-x" id="pdetX" aria-label="Close site details">×</button>
       <div class="eyebrow">Site Plan</div>
       <h2>IOS Truck &amp; Trailer Yard</h2>
       <div class="sub">1300 W 145th Street, East Chicago, IN<br>APN 45-03-29-501-002.000-024</div>
@@ -226,7 +259,7 @@ body.paused .plan .route{animation:none}
     </aside>
   </section>
 
-  <section class="view on" id="v3d">
+  <section class="view" id="v3d">
     <canvas id="gl"></canvas>
     <div class="vignette"></div>
     <div class="fallback" id="fallback">This 3D model needs WebGL. Please open it in a current desktop or mobile browser.</div>
@@ -254,14 +287,15 @@ body.paused .plan .route{animation:none}
     </div>
   </section>
 </main>
-<script src="site-data.js?v=3.10"></script>
-<script src="logo-data.js?v=3.10"></script>
-<script src="sim.js?v=3.10"></script>
-<script src="geo3d.js?v=3.10"></script>
-<script src="scene3d.js?v=3.10"></script>
-<script src="render3d.js?v=3.10"></script>
-<script src="plan2d.js?v=3.10"></script>
-<script src="app.js?v=3.10"></script>
-<script src="svtl.js?v=3.10"></script>
+<script src="site-data.js?v=3.11"></script>
+<script src="logo-data.js?v=3.11"></script>
+<script src="sim.js?v=3.11"></script>
+<script src="geo3d.js?v=3.11"></script>
+<script src="scene3d.js?v=3.11"></script>
+<script src="render3d.js?v=3.11"></script>
+<script src="plan2d.js?v=3.11"></script>
+<script src="app.js?v=3.11"></script>
+<script>{const d=document.getElementById("pdet"),x=document.getElementById("pdetX");if(d)d.onclick=()=>document.body.classList.add("det");if(x)x.onclick=()=>document.body.classList.remove("det");}</script>
+<script src="svtl.js?v=3.11"></script>
 </body>
 </html>

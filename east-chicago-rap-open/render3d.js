@@ -327,9 +327,11 @@ void main(){ vec4 p = uVP*vec4(aP,1.0); gl_Position = p; gl_PointSize = clamp(aS
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       this.logoTex = t; if (this.onReady) this.onReady(); }; img.src = global.LOGO_SRC; }
     // shadow map
-    this.shRes = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    const LP = !!global.__LOWPOWER;   // phones / small tablets: lighter shadow maps (desktop unchanged)
+    this.lowPower = LP;
+    this.shRes = Math.min(LP ? 2048 : 4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
     const fbo = this.makeFBO(this.shRes, this.shRes); this.shFB = fbo.fb; this.shTex = fbo.tex; this.shOK = fbo.ok;
-    this.shResD = this.shRes; const fd = this.makeFBO(this.shResD, this.shResD); this.shFBD = fd.fb; this.shTexD = fd.tex; this.shOK = this.shOK && fd.ok;
+    this.shResD = LP ? Math.min(1024, this.shRes) : this.shRes; const fd = this.makeFBO(this.shResD, this.shResD); this.shFBD = fd.fb; this.shTexD = fd.tex; this.shOK = this.shOK && fd.ok;
     this.staticShadow = false; this.quality = 1;
     this.sunDir = norm([-0.5, 0.66, 0.56]);
     const tgt = [260, 0, -300], e = [tgt[0] + this.sunDir[0] * 2000, this.sunDir[1] * 2000, tgt[2] + this.sunDir[2] * 2000];
@@ -357,7 +359,7 @@ void main(){ vec4 p = uVP*vec4(aP,1.0); gl_Position = p; gl_PointSize = clamp(aS
   Renderer.prototype.unbind = function (P) { for (const k of ['aP', 'aN', 'aMat', 'aCE']) if (P.a[k] !== undefined) this.gl.disableVertexAttribArray(P.a[k]); };
   Renderer.prototype.camPos = function () { const c = this.cam, cp = Math.cos(c.pitch); return [c.target[0] + c.dist * cp * Math.sin(c.yaw), c.target[1] + c.dist * Math.sin(c.pitch), c.target[2] + c.dist * cp * Math.cos(c.yaw)]; };
   Renderer.prototype.resize = function () {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.75 : 2);
     const w = Math.round(this.canvas.clientWidth * dpr), h = Math.round(this.canvas.clientHeight * dpr);
     if (w && h && (this.canvas.width !== w || this.canvas.height !== h)) { this.canvas.width = w; this.canvas.height = h; }
   };
@@ -419,12 +421,12 @@ void main(){ vec4 p = uVP*vec4(aP,1.0); gl_Position = p; gl_PointSize = clamp(aS
     if (!night) {
       gl.uniform3fv(P.u.uSun, this.sunDir); gl.uniform3fv(P.u.uSunC, [1.72, 1.58, 1.36]);
       gl.uniform3fv(P.u.uSky, [0.3, 0.36, 0.47]); gl.uniform3fv(P.u.uGnd, [0.17, 0.155, 0.13]);
-      gl.uniform3fv(P.u.uFog, [0.72, 0.77, 0.82]); gl.uniform1f(P.u.uFogN, 900); gl.uniform1f(P.u.uFogF, 5200);
+      gl.uniform3fv(P.u.uFog, [0.72, 0.77, 0.82]); { const fb = o.ortho ? 0 : (this.fogBoost || 0); gl.uniform1f(P.u.uFogN, 900 + fb); gl.uniform1f(P.u.uFogF, 5200 + fb * 2.5); }
       gl.uniform1f(P.u.uNight, 0); gl.uniform1f(P.u.uExp, 1.0);
     } else {
       gl.uniform3fv(P.u.uSun, norm([0.3, 0.8, -0.3])); gl.uniform3fv(P.u.uSunC, [0.022, 0.03, 0.055]);
       gl.uniform3fv(P.u.uSky, [0.014, 0.02, 0.04]); gl.uniform3fv(P.u.uGnd, [0.004, 0.004, 0.006]);
-      gl.uniform3fv(P.u.uFog, [0.03, 0.045, 0.08]); gl.uniform1f(P.u.uFogN, 1100); gl.uniform1f(P.u.uFogF, 4600);
+      gl.uniform3fv(P.u.uFog, [0.03, 0.045, 0.08]); { const fb = o.ortho ? 0 : (this.fogBoost || 0); gl.uniform1f(P.u.uFogN, 1100 + fb); gl.uniform1f(P.u.uFogF, 4600 + fb * 2.5); }
       gl.uniform1f(P.u.uNight, 1); gl.uniform1f(P.u.uExp, 1.0);
       const L = new Float32Array(MAXL * 4), Dd = new Float32Array(MAXL * 4), src = this.scene.lights;
       for (let i = 0; i < Math.min(MAXL, src.length); i++) { const q = src[i]; L.set([q[0], q[1], q[2], q[3]], i * 4); Dd.set([q[4], q[5], q[6], q[7]], i * 4); }
@@ -500,7 +502,7 @@ void main(){ vec4 p = uVP*vec4(aP,1.0); gl_Position = p; gl_PointSize = clamp(aS
   Renderer.prototype.renderTop = function (win, pxW, pxH, night) {
     const gl = this.gl;
     const maxRB = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE));
-    const ss = Math.max(1, Math.min(2, Math.floor(maxRB / Math.max(pxW, pxH))));
+    const ss = this.lowPower ? 1 : Math.max(1, Math.min(2, Math.floor(maxRB / Math.max(pxW, pxH))));
     const W = pxW * ss, H = pxH * ss;
     const cx = (win.x0 + win.x1) / 2, cy = (win.y0 + win.y1) / 2, hw = (win.x1 - win.x0) / 2, hh = (win.y1 - win.y0) / 2;
     const eye = [cx, 2500, -cy];
