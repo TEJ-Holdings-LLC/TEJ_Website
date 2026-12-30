@@ -7,7 +7,7 @@
   const M = { NONE: 0, GRAVEL: 1, GRASS: 2, ASPHALT: 3, CONCRETE: 4, WALLRIB: 5, ROOFRIB: 6, TRAILER: 7, FOLIAGE: 8, WATER: 9, SLATS: 10, STONE: 11, FIELD: 12, GLASS: 13, PAINT: 14, METAL: 15, RUBBER: 16, DOOR: 17, PANEL: 18, WOOD: 19, LAWN: 20, BARK: 21 };
 
   const C = {
-    gravel: hex('#4b4844'), gravelDk: hex('#423f3c'), gravelLt: hex('#53504b'), rapLoose: hex('#5f5a53'), track: hex('#2c2d2f'),
+    gravel: hex('#38393b'), gravelDk: hex('#323335'), gravelLt: hex('#3e3f41'), rapLoose: hex('#3e3f41'), track: hex('#2c2d2f'),
     lawn: hex('#56673a'), lawn2: hex('#5e6e3e'), field: hex('#7b8551'), field2: hex('#6a7444'), dry: hex('#8f8a63'), forest: hex('#3f4a2b'), forest2: hex('#4a5232'),
     asphalt: hex('#55575a'), asphalt2: hex('#5c5e61'), concrete: hex('#bdbab2'), conc2: hex('#b0ada5'), dirt: hex('#8d8270'),
     yellow: hex('#e8c14a'), white: hex('#ecebe7'),

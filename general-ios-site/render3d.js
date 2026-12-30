@@ -100,38 +100,17 @@ void main(){
     alb = mix(alb, alb*vec3(1.15,1.06,0.78), smoothstep(0.45,0.8,n2(gp*0.05))*0.6);
     if(mat == 20) alb *= 1.0 + 0.06*sign(sin(gp.x*0.31));
   } else if(mat == 23){
-    // compacted asphalt millings (RAP): crushed stone coated in aged binder. Lighter warm charcoal than
-    // blacktop, coarse salt-and-pepper grain, load-to-load mottling, faint roller bands, fully matte.
-    // Every band of detail is filtered by the pixel footprint, so it reads at every distance without shimmer.
-    float fp = uOrtho > 0.5 ? uPix : camD * uPix;
-    float calm = uNight > 0.5 ? 0.6 : 1.0;
-    #define KEEP(l) (1.0 - smoothstep(0.35*(l), 1.1*(l), fp))
-    // load-to-load mottling (each truckload a slightly different tone / warmth)
-    float lm = fb(gp*0.021 + 3.3), lm2 = n2(gp*0.055 + 8.1);
-    float load = smoothstep(0.3, 0.75, lm);
-    alb *= 0.9 + 0.2*load + 0.08*(lm2-0.5);
-    alb = mix(alb, alb*vec3(1.06, 1.0, 0.92), smoothstep(0.45, 0.8, n2(gp*0.03 + 17.0))*0.45);
-    // roller-compaction passes: ~6.5' bands along the long (east-west) direction, slightly wavy
-    float rb = sin((gp.y + 2.0*n2(gp*vec2(0.02, 0.05)))*0.9666);
-    alb *= 1.0 + 0.035*rb*KEEP(6.5)*(0.6 + 0.4*n2(gp*0.04 + 2.0));
-    // clusters of exposed stone vs binder-rich fines (reads as 'grainy' from the air)
-    float cl1 = n2(gp*0.26 + 1.7), cl2 = n2(gp*0.75 + 4.2), cl3 = n2(gp*2.1 + 9.6);
-    alb *= 1.0 + calm*(0.14*(cl1-0.5)*KEEP(4.0) + 0.22*(cl2-0.5)*KEEP(1.4) + 0.24*(cl3-0.5)*KEEP(0.5));
-    // salt-and-pepper speckle: lighter stone-rich spots and dark binder-rich spots (~0.5-2 ft), visible at yard distances
-    float sA = n2(gp*1.15 + 31.0), sB = n2(gp*3.3 + 57.0);
-    float spL = smoothstep(0.66, 0.8, sA) * KEEP(0.9) + smoothstep(0.7, 0.82, sB) * KEEP(0.3) * 0.8;
-    float spD = smoothstep(0.7, 0.84, 1.0 - sA*0.6 - sB*0.4) * KEEP(0.6);
-    alb *= 1.0 + calm*(0.15*spL - 0.18*spD);
-    // individual chips: light stone faces and dark binder lumps, up close
-    float c4 = n2(gp*6.2 + 2.1), c5 = n2(gp*13.0 + 5.3);
-    float near = KEEP(0.16);
-    float lite = smoothstep(0.64, 0.78, c4) * smoothstep(0.35, 0.6, c5);
-    float dark = smoothstep(0.68, 0.84, c5) * (1.0 - lite);
-    alb = mix(alb, vec3(0.19, 0.18, 0.165), lite*0.45*near*calm);
-    alb = mix(alb, alb*0.5, dark*0.6*near);
-    alb *= 1.0 + 0.14*(n2(gp*24.0) - 0.5)*KEEP(0.08);
-    #undef KEEP
-    spec = 0.0; rough = 1.0;
+    // compacted asphalt millings (RAP): open, granular, matte; exposed-stone flecks up close
+    float gf = uOrtho > 0.5 ? 1.0 : dfade;
+    float g = fb(gp*0.3), c1 = n2(gp*7.5 + 2.1), c2 = n2(gp*17.0 + 5.3), c3 = n2(gp*33.0 + 9.1);
+    alb *= 0.95 + 0.07*(g-0.5);
+    float chunk = (c1-0.5)*0.22 + (c2-0.5)*0.2 + (c3-0.5)*0.14;
+    float fleck = smoothstep(0.7, 0.86, c2) * smoothstep(0.35, 0.65, c1);
+    vec3 stone = vec3(0.13, 0.12, 0.11);
+    float calm = uNight > 0.5 ? 0.45 : 1.0;
+    alb = mix(alb*(1.0 + chunk*calm*(1.0-gf)), stone, fleck*0.45*calm*(1.0-gf));
+    alb *= 1.0 + (1.0-gf)*0.06*(smoothstep(0.25,0.15,c3) * -1.0);
+    spec = 0.02; rough = 0.95;
   } else if(mat == 3){
     // paved road asphalt: dense, smooth, closed texture; slightly polished wheel paths; tire-wear crosshatch
     float gf = uOrtho > 0.5 ? 1.0 : dfade;
@@ -348,9 +327,11 @@ void main(){ vec4 p = uVP*vec4(aP,1.0); gl_Position = p; gl_PointSize = clamp(aS
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       this.logoTex = t; if (this.onReady) this.onReady(); }; img.src = global.LOGO_SRC; }
     // shadow map
-    this.shRes = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    const LP = !!global.__LOWPOWER;   // phones / small tablets: lighter shadow maps (desktop unchanged)
+    this.lowPower = LP;
+    this.shRes = Math.min(LP ? 2048 : 4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
     const fbo = this.makeFBO(this.shRes, this.shRes); this.shFB = fbo.fb; this.shTex = fbo.tex; this.shOK = fbo.ok;
-    this.shResD = this.shRes; const fd = this.makeFBO(this.shResD, this.shResD); this.shFBD = fd.fb; this.shTexD = fd.tex; this.shOK = this.shOK && fd.ok;
+    this.shResD = LP ? Math.min(1024, this.shRes) : this.shRes; const fd = this.makeFBO(this.shResD, this.shResD); this.shFBD = fd.fb; this.shTexD = fd.tex; this.shOK = this.shOK && fd.ok;
     this.staticShadow = false; this.quality = 1;
     this.sunDir = norm([-0.5, 0.66, 0.56]);
     const tgt = [260, 0, -300], e = [tgt[0] + this.sunDir[0] * 2000, this.sunDir[1] * 2000, tgt[2] + this.sunDir[2] * 2000];
@@ -378,7 +359,7 @@ void main(){ vec4 p = uVP*vec4(aP,1.0); gl_Position = p; gl_PointSize = clamp(aS
   Renderer.prototype.unbind = function (P) { for (const k of ['aP', 'aN', 'aMat', 'aCE']) if (P.a[k] !== undefined) this.gl.disableVertexAttribArray(P.a[k]); };
   Renderer.prototype.camPos = function () { const c = this.cam, cp = Math.cos(c.pitch); return [c.target[0] + c.dist * cp * Math.sin(c.yaw), c.target[1] + c.dist * Math.sin(c.pitch), c.target[2] + c.dist * cp * Math.cos(c.yaw)]; };
   Renderer.prototype.resize = function () {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.75 : 2);
     const w = Math.round(this.canvas.clientWidth * dpr), h = Math.round(this.canvas.clientHeight * dpr);
     if (w && h && (this.canvas.width !== w || this.canvas.height !== h)) { this.canvas.width = w; this.canvas.height = h; }
   };
@@ -441,12 +422,12 @@ void main(){ vec4 p = uVP*vec4(aP,1.0); gl_Position = p; gl_PointSize = clamp(aS
     if (!night) {
       gl.uniform3fv(P.u.uSun, this.sunDir); gl.uniform3fv(P.u.uSunC, [1.72, 1.58, 1.36]);
       gl.uniform3fv(P.u.uSky, [0.3, 0.36, 0.47]); gl.uniform3fv(P.u.uGnd, [0.17, 0.155, 0.13]);
-      gl.uniform3fv(P.u.uFog, [0.72, 0.77, 0.82]); gl.uniform1f(P.u.uFogN, 900); gl.uniform1f(P.u.uFogF, 5200);
+      gl.uniform3fv(P.u.uFog, [0.72, 0.77, 0.82]); { const fb = o.ortho ? 0 : (this.fogBoost || 0); gl.uniform1f(P.u.uFogN, 900 + fb); gl.uniform1f(P.u.uFogF, 5200 + fb * 2.5); }
       gl.uniform1f(P.u.uNight, 0); gl.uniform1f(P.u.uExp, 1.0);
     } else {
       gl.uniform3fv(P.u.uSun, norm([0.3, 0.8, -0.3])); gl.uniform3fv(P.u.uSunC, [0.022, 0.03, 0.055]);
       gl.uniform3fv(P.u.uSky, [0.014, 0.02, 0.04]); gl.uniform3fv(P.u.uGnd, [0.004, 0.004, 0.006]);
-      gl.uniform3fv(P.u.uFog, [0.03, 0.045, 0.08]); gl.uniform1f(P.u.uFogN, 1100); gl.uniform1f(P.u.uFogF, 4600);
+      gl.uniform3fv(P.u.uFog, [0.03, 0.045, 0.08]); { const fb = o.ortho ? 0 : (this.fogBoost || 0); gl.uniform1f(P.u.uFogN, 1100 + fb); gl.uniform1f(P.u.uFogF, 4600 + fb * 2.5); }
       gl.uniform1f(P.u.uNight, 1); gl.uniform1f(P.u.uExp, 1.0);
       const L = new Float32Array(MAXL * 4), Dd = new Float32Array(MAXL * 4), src = this.scene.lights;
       for (let i = 0; i < Math.min(MAXL, src.length); i++) { const q = src[i]; L.set([q[0], q[1], q[2], q[3]], i * 4); Dd.set([q[4], q[5], q[6], q[7]], i * 4); }
@@ -522,7 +503,7 @@ void main(){ vec4 p = uVP*vec4(aP,1.0); gl_Position = p; gl_PointSize = clamp(aS
   Renderer.prototype.renderTop = function (win, pxW, pxH, night) {
     const gl = this.gl;
     const maxRB = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE));
-    const ss = Math.max(1, Math.min(2, Math.floor(maxRB / Math.max(pxW, pxH))));
+    const ss = this.lowPower ? 1 : Math.max(1, Math.min(2, Math.floor(maxRB / Math.max(pxW, pxH))));
     const W = pxW * ss, H = pxH * ss;
     const cx = (win.x0 + win.x1) / 2, cy = (win.y0 + win.y1) / 2, hw = (win.x1 - win.x0) / 2, hh = (win.y1 - win.y0) / 2;
     const eye = [cx, 2500, -cy];

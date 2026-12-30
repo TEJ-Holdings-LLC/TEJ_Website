@@ -14,7 +14,7 @@
     const o = [];
     o.push(`<svg xmlns="${NS}" viewBox="${VB.join(' ')}" class="plan" preserveAspectRatio="xMidYMid meet">`);
     o.push(`<defs>
-      <clipPath id="cVB"><rect x="${VB[0]}" y="${VB[1]}" width="${VB[2]}" height="${VB[3]}"/></clipPath>
+      <clipPath id="cVB"><rect id="cVBr" x="${VB[0]}" y="${VB[1]}" width="${VB[2]}" height="${VB[3]}"/></clipPath>
       <radialGradient id="gLed"><stop offset="0" stop-color="#ff3a2a" stop-opacity="1"/><stop offset="1" stop-color="#ff3a2a" stop-opacity="0"/></radialGradient>
       <linearGradient id="gCone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7fd8ff" stop-opacity=".30"/><stop offset="1" stop-color="#7fd8ff" stop-opacity="0"/></linearGradient>
       <linearGradient id="gRoof" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9dadb"/><stop offset=".5" stop-color="#f4f4f3"/><stop offset="1" stop-color="#cfd0d1"/></linearGradient>
@@ -50,14 +50,33 @@
     };
   }
 
+  // the drawn area: the site rectangle grown to cover the whole fitted view (so no empty border shows)
+  function baseWin(h) {
+    let x0 = VB[0], y0 = VB[1], x1 = VB[0] + VB[2], y1 = VB[1] + VB[3];
+    const F = h.z && h.z.full;
+    if (F) { x0 = Math.min(x0, F.x); y0 = Math.min(y0, F.y); x1 = Math.max(x1, F.x + F.w); y1 = Math.max(y1, F.y + F.h); }
+    const m = 0.015 * Math.max(x1 - x0, y1 - y0); x0 -= m; y0 -= m; x1 += m; y1 += m;
+    const q = (v) => Math.round(v / 10) * 10;                         // round so small resizes reuse the same picture
+    return { x: q(x0) - 10, y: q(y0) - 10, w: q(x1 - x0) + 20, h: q(y1 - y0) + 20 };
+  }
   function setBase(h, renderer, night) {
-    const key = night ? 'n' : 'd';
-    const apply = (url) => { h.img.setAttribute('href', url); h.loading.style.display = 'none'; };
+    h.baseCtx = { renderer, night };
+    const B = baseWin(h), key = (night ? 'n' : 'd') + [B.x, B.y, B.w, B.h].join(',');
+    const apply = (url) => {
+      h.img.setAttribute('x', B.x); h.img.setAttribute('y', B.y); h.img.setAttribute('width', B.w); h.img.setAttribute('height', B.h);
+      const r = h.svg.querySelector('#cVBr'); if (r) { r.setAttribute('x', B.x); r.setAttribute('y', B.y); r.setAttribute('width', B.w); r.setAttribute('height', B.h); }
+      h.img.setAttribute('href', url); h.loading.style.display = 'none'; h.baseKey = key; };
+    if (h.baseKey === key) return;
     if (h.cache[key]) return apply(h.cache[key]);
     h.loading.style.display = 'flex';
-    setTimeout(() => {
-      try { const url = renderer.renderTop(WIN, 1728, 1448, night); h.cache[key] = url; apply(url); }
-      catch (e) { console.error(e); h.loading.textContent = 'Plan render unavailable on this device'; }
+    clearTimeout(h.baseTimer);
+    h.baseTimer = setTimeout(() => {
+      try {
+        const dens = 1728 / VB[2], cap = renderer.lowPower ? 2048 : 3200;   // same sharpness as before, capped for big screens
+        let pw = Math.round(B.w * dens), ph = Math.round(B.h * dens); const sc = Math.min(1, cap / Math.max(pw, ph)); pw = Math.round(pw * sc); ph = Math.round(ph * sc);
+        const url = renderer.renderTop({ x0: B.x, x1: B.x + B.w, y0: -(B.y + B.h), y1: -B.y }, pw, ph, night);
+        h.cache[key] = url; apply(url);
+      } catch (e) { console.error(e); h.loading.textContent = 'Plan render unavailable on this device'; }
     }, 30);
   }
 
@@ -86,6 +105,11 @@
     ui.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Show the whole site" class="pz-reset">Reset</button>';
     el.appendChild(ui);
     ui.addEventListener('pointerdown', e => e.stopPropagation());
+    // north arrow pinned to the corner of the screen
+    { for (const g of svg.querySelectorAll('.north, .scale')) g.style.display = 'none';
+      const pm = document.createElement('div'); pm.className = 'pmeta';
+      pm.innerHTML = '<svg class="pm-n" viewBox="-22 -36 44 60" width="30" height="40" aria-label="North"><circle r="20" cy="0"/><path d="M0,-14 L6.5,7 L0,2.5 L-6.5,7 Z"/><text y="-25">N</text></svg>';
+      el.appendChild(pm); Z.meta = pm; }
     ui.querySelector('[data-z=in]').onclick = () => zoomBy(h, 1.6);
     ui.querySelector('[data-z=out]').onclick = () => zoomBy(h, 1 / 1.6);
     ui.querySelector('[data-z=reset]').onclick = () => animTo(h, Object.assign({}, Z.full));
@@ -128,12 +152,13 @@
   function refit(h) {
     if (!h || !h.z) return; const Z = h.z, f = fitView(h); if (!f) return;
     const old = Z.full, v = Z.view; Z.full = f;
+    if (h.baseCtx) { clearTimeout(h.refitTimer); h.refitTimer = setTimeout(() => setBase(h, h.baseCtx.renderer, h.baseCtx.night), 250); }
     if (!v || !old || Math.abs(v.w - old.w) < 1e-6 * old.w) setView(h, Object.assign({}, f));   // not zoomed: show the whole site
     else { const z = old.w / v.w, cx = v.x + v.w / 2, cy = v.y + v.h / 2, nw = f.w / z, nh = f.h / z; setView(h, { x: cx - nw / 2, y: cy - nh / 2, w: nw, h: nh }); }
   }
   function clampView(h, v) {
     const F = h.z.full; v.w = Math.min(F.w, Math.max(F.w / MAXZ, v.w)); v.h = v.w * F.h / F.w;
-    const bx0 = Math.min(F.x, VB[0]), bx1 = Math.max(F.x + F.w, VB[0] + VB[2]), by0 = Math.min(F.y, VB[1]), by1 = Math.max(F.y + F.h, VB[1] + VB[3]);
+    const B = baseWin(h), bx0 = Math.min(F.x, B.x), bx1 = Math.max(F.x + F.w, B.x + B.w), by0 = Math.min(F.y, B.y), by1 = Math.max(F.y + F.h, B.y + B.h);
     v.x = Math.max(bx0, Math.min(bx1 - v.w, v.x)); v.y = Math.max(by0, Math.min(by1 - v.h, v.y)); return v;
   }
   function setView(h, v) {
@@ -154,7 +179,7 @@
   function tile(h) {
     const Z = h.z, R = Z.opt.renderer && Z.opt.renderer(), night = Z.opt.night ? Z.opt.night() : false;
     if (!R || !Z.view || Z.full.w / Z.view.w < 1.45) return;
-    const v = Z.view, x0 = Math.max(VB[0], v.x), x1 = Math.min(VB[0] + VB[2], v.x + v.w), y0 = Math.max(VB[1], v.y), y1 = Math.min(VB[1] + VB[3], v.y + v.h);
+    const v = Z.view, B = baseWin(h), x0 = Math.max(B.x, v.x), x1 = Math.min(B.x + B.w, v.x + v.w), y0 = Math.max(B.y, v.y), y1 = Math.min(B.y + B.h, v.y + v.h);
     if (x1 - x0 < 5 || y1 - y0 < 5) return;
     const el = h.svg.parentNode, dpr = Math.min(window.devicePixelRatio || 1, R.lowPower ? 1.5 : 2);
     const pxPerU = el.clientWidth / v.w * dpr, cap = R.lowPower ? 1600 : 2600;

@@ -49,6 +49,8 @@
   .timeline.compact .tl-mark span{visibility:hidden}
   .timeline.compact .tl-mark.r2 i{height:5px}
   .timeline.compact .tl-now{display:block}
+  .tn-t{display:none}
+  @media (max-width:980px){ .tn-t{display:inline} }
   .tl-time{font-size:12px;font-weight:800;color:var(--ink-2);min-width:76px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
   .tl-speed{display:flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line);flex:none}
   .tl-speed button{all:unset;cursor:pointer;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:800;color:var(--mute)}
@@ -108,6 +110,7 @@
   // reaches down to it) and may slide a little to the side of its tick. If no arrangement keeps every label clear
   // of the others and of the other ticks, the names are hidden and the line under the bar shows the current step.
   function layoutMarks() {
+    tl.classList.add('compact'); return;                           // step names are not shown; the current step is shown under the bar
     const ms = [...tl.querySelectorAll('.tl-mark')], GAP = 8, TG = 7;
     tl.classList.remove('compact');
     for (const b of ms) { b.classList.remove('r2'); b.querySelector('span').style.transform = ''; }
@@ -293,7 +296,7 @@
     if (!scrubbing) range.value = state.simT.toFixed(2);
     $('#tlTime').textContent = fmt(state.simT / SHOWN) + ' / ' + fmt(TOTAL / SHOWN);   // shown in default-speed (1×) seconds
     { let cur = marks[0][0]; for (const [n, t] of marks) if (state.simT >= t - 0.01) cur = n; const txt = cur + ' · ' + fmt(state.simT / SHOWN) + ' / ' + fmt(TOTAL / SHOWN);
-      if (nowEl.dataset.t !== txt) { nowEl.dataset.t = txt; nowEl.innerHTML = '<b>' + cur + '</b> · ' + fmt(state.simT / SHOWN) + ' / ' + fmt(TOTAL / SHOWN); } }
+      if (nowEl.dataset.t !== txt) { nowEl.dataset.t = txt; nowEl.innerHTML = '<b>' + cur + '</b><span class="tn-t"> · ' + fmt(state.simT / SHOWN) + ' / ' + fmt(TOTAL / SHOWN) + '</span>'; } }
     { const dh = dock.offsetHeight; if (dh && dh !== lastDock) { lastDock = dh; document.body.style.setProperty('--dockh', dh + 'px'); } }
     if (sv.on && state.view === 'v3d') placeArrows();
     if (sv.on && state.view !== 'v3d') exitSV();

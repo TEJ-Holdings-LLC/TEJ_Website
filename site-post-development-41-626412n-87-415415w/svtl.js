@@ -20,6 +20,7 @@
     <button class="tl-btn" id="tlFwd" title="Forward 10 s"><span>10s</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 17l5-5-5-5"/><path d="M6 17l5-5-5-5"/></svg></button>
     <div class="tl-track">
       <input type="range" id="tlRange" min="0" max="${TOTAL.toFixed(2)}" step="0.05" value="0">
+      <div class="tl-now" id="tlNow"></div>
       <div class="tl-marks">${marks.map(([n, t]) => `<button class="tl-mark" data-t="${t.toFixed(2)}" style="left:${(t / TOTAL * 100).toFixed(2)}%"><i></i><span>${n}</span></button>`).join('')}</div>
     </div>
     <span class="tl-time" id="tlTime">0:00</span>
@@ -43,6 +44,14 @@
   .tl-mark.r2 i{height:17px}
   .tl-mark:hover{color:var(--brand)}
   .tl-mark:first-child{transform:none;align-items:flex-start}
+  .tl-now{display:none;position:absolute;left:6px;right:6px;top:31px;font-size:11px;font-weight:800;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+  .tl-now b{color:var(--brand);font-weight:800}
+  .timeline.compact .tl-mark span{visibility:hidden}
+  .tl-mark.merged span{display:none}
+  .timeline.compact .tl-mark.r2 i{height:5px}
+  .timeline.compact .tl-now{display:block}
+  .tn-t{display:none}
+  @media (max-width:980px){ .tn-t{display:inline} }
   .tl-time{font-size:12px;font-weight:800;color:var(--ink-2);min-width:76px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
   .tl-speed{display:flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line);flex:none}
   .tl-speed button{all:unset;cursor:pointer;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:800;color:var(--mute)}
@@ -68,9 +77,10 @@
   .svarrow svg{width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))}
   .svcursor{position:absolute;width:46px;height:20px;margin:-10px 0 0 -23px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.25);display:none;pointer-events:none}
   #dock button#bSV.on{background:var(--brand);color:#fff}
-  @media (max-width:980px){ .timeline{bottom:auto;top:76px;gap:4px;padding:6px;width:calc(100vw - 20px)} .tl-time{display:none} .tl-mark span{display:none} .tl-track{padding-bottom:8px} .tl-btn span{display:none} .tl-btn{padding:6px 4px} .tl-play{width:32px;height:32px} .tl-speed button{padding:4px 7px}
-    body.v-plan .timeline{left:50%;width:calc(100vw - 20px)}
-    .svpanel{top:136px;left:10px;right:10px;width:auto;padding:10px} .svpanel h3,.svpanel .svhelp{display:none} .svpanel .spots{flex-direction:row;overflow-x:auto} .svpanel .spots button{white-space:nowrap;flex:none} .svexit{margin-top:8px} }
+  @media (max-width:980px){ .timeline{top:auto;bottom:calc(var(--dockh, 52px) + 22px);gap:4px;padding:6px 8px 6px 6px;width:calc(100vw - 20px)} .tl-time{display:none} .tl-mark span{display:none} .tl-track{padding-bottom:26px} .tl-btn span{display:none} .tl-btn{padding:6px 4px} .tl-play{width:34px;height:34px} .tl-speed button{padding:5px 8px}
+    .timeline .tl-now{display:block}
+    body.v-plan .timeline{left:50%;width:calc(100vw - 20px);top:auto;bottom:10px}
+    .svpanel{top:12px;left:10px;right:10px;width:auto;padding:10px} .svpanel h3,.svpanel .svhelp{display:none} .svpanel .spots{flex-direction:row;overflow-x:auto} .svpanel .spots button{white-space:nowrap;flex:none} .svexit{margin-top:8px} }
   `;
   document.head.appendChild(css);
   // replace the old dock play button (timeline owns playback)
@@ -83,6 +93,7 @@
     document.body.classList.toggle('paused', !p);
   }
   setPlaying(!!state.playing);
+  window.__setPlaying = setPlaying;
   const wrapT = (t) => ((t % TOTAL) + TOTAL) % TOTAL;
   $('#tlPlay').onclick = () => setPlaying(!state.playing);
   $('#tlBack').onclick = () => { state.simT = wrapT(state.simT - 10 * SHOWN); };
@@ -96,33 +107,55 @@
   window.addEventListener('pointerup', endScrub); window.addEventListener('pointercancel', endScrub);
   range.addEventListener('change', endScrub); range.addEventListener('blur', endScrub);
   tl.querySelectorAll('.tl-mark').forEach(b => b.onclick = () => { state.simT = +b.dataset.t; });
-  // keep the step labels apart: measured in the browser, a label that would touch the previous one drops to a
-  // second line (its tick extends down to it); if that line is taken too, it slides sideways just enough to clear.
+  // step labels: placed by measuring them in the browser. Each label may sit on line 1 or line 2 (its tick then
+  // reaches down to it) and may slide a little to the side of its tick. If no arrangement keeps every label clear
+  // of the others and of the other ticks, the names are hidden and the line under the bar shows the current step.
   function layoutMarks() {
-    const ms = [...tl.querySelectorAll('.tl-mark')], GAP = 8, TG = 4;
-    for (const b of ms) { b.classList.remove('r2'); b.querySelector('span').style.transform = ''; }
-    const items = ms.map((b, k) => { const sp = b.querySelector('span'); if (!sp.offsetWidth) return null;   // labels hidden on small screens
+    tl.classList.add('compact'); return;                           // step names are not shown; the current step is shown under the bar
+    const ms = [...tl.querySelectorAll('.tl-mark')], GAP = 8, TG = 7;
+    tl.classList.remove('compact');
+    for (const b of ms) { b.classList.remove('r2', 'merged'); const sp = b.querySelector('span'); sp.style.transform = ''; if (!sp.dataset.n) sp.dataset.n = sp.textContent; sp.textContent = sp.dataset.n; }
+    if (!tl.offsetWidth) return;                                   // hidden (Site Today): laid out when shown
+    // steps whose ticks almost touch share one label, e.g. "Unhook · To shop"
+    { let g = null, gx = 0; for (const b of ms) { const x = b.querySelector('i').getBoundingClientRect().left;
+        if (g && x - gx < 30) { g.querySelector('span').textContent += ' · ' + b.querySelector('span').dataset.n; b.classList.add('merged'); }
+        else { g = b; } gx = x; } }
+    const tr = tl.querySelector('.tl-track').getBoundingClientRect(), L = tr.left + 2, Rr = tr.right - 2;
+    const items = ms.map((b, k) => { const sp = b.querySelector('span'); if (!sp.offsetWidth) return null;   // names hidden on small screens
       const r0 = sp.getBoundingClientRect(), w = r0.width, x = b.querySelector('i').getBoundingClientRect().left + 1;
-      const opts = []; for (const row of [0, 1]) for (const l of (k === 0 ? [r0.left] : [x - w / 2, x - 2, x - w + 2])) opts.push([row, l]);
+      const offs = [0]; for (let d = 6; d <= w * 0.7; d += 6) offs.push(-d, d);
+      const opts = []; for (const row of [0, 1]) for (const o of offs) { const l = k === 0 ? Math.max(L, x - 2) + o : x - w / 2 + o; if (l >= L && l + w <= Rr && x >= l - 4 && x <= l + w + 4) opts.push([row, l]); }
       return { b, sp, r0, w, x, opts }; }).filter(Boolean);
+    if (!items.length) { tl.classList.add('compact'); return; }
     const clash = (a, p) =>
-      (a.row === p.row && a.l < p.r + GAP && a.r > p.l - GAP) ||                 // label on label
-      (a.row === 0 && p.row === 1 && p.x > a.l - TG && p.x < a.r + TG) ||       // label over another step's long tick
-      (a.row === 1 && p.row === 0 && a.x > p.l - TG && a.x < p.r + TG);         // long tick through a label above
-    // small search: first arrangement (in preference order: line 1 centred, beside the tick, then line 2) with no clashes
-    const pick = []; let best = null;
+      (a.row === p.row && a.l < p.r + GAP && a.r > p.l - GAP) ||
+      (a.row === 0 && p.row === 1 && p.x > a.l - TG && p.x < a.r + TG) ||
+      (a.row === 1 && p.row === 0 && a.x > p.l - TG && a.x < p.r + TG);
+    const pick = []; let best = null, tries = 0;
     (function go(k) {
-      if (best) return; if (k === items.length) { best = pick.slice(); return; }
-      const it = items[k];
-      for (const [row, l] of it.opts) { const a = { row, l, r: l + it.w, x: it.x }; if (pick.every(p => !clash(a, p) && !clash(p, a))) { pick.push(a); go(k + 1); pick.pop(); if (best) return; } }
+      if (best || ++tries > 20000) return; if (k === items.length) { best = pick.slice(); return; }
+      for (const [row, l] of items[k].opts) { const a = { row, l, r: l + items[k].w, x: items[k].x }; if (pick.every(p => !clash(a, p) && !clash(p, a))) { pick.push(a); go(k + 1); pick.pop(); if (best) return; } }
     })(0);
-    if (!best) best = items.map((it, k) => ({ row: k % 2, l: it.r0.left, r: it.r0.right, x: it.x }));
+    if (!best) { tl.classList.add('compact'); return; }
     items.forEach((it, k) => { const a = best[k]; if (a.row === 1) it.b.classList.add('r2');
       const dx = a.l - it.r0.left; if (Math.abs(dx) > 0.2) it.sp.style.transform = `translateX(${dx.toFixed(1)}px)`; });
+    if (marksOverlap()) tl.classList.add('compact');               // final check on what is actually drawn
   }
+  // true if any two visible step names touch, or a tick line runs through a name
+  function marksOverlap() {
+    const ms = [...tl.querySelectorAll('.tl-mark')].filter(b => b.querySelector('span').offsetWidth && getComputedStyle(b.querySelector('span')).visibility !== 'hidden');
+    const rs = ms.map(b => b.querySelector('span').getBoundingClientRect()), ts = ms.map(b => b.querySelector('i').getBoundingClientRect());
+    for (let a = 0; a < rs.length; a++) for (let b = 0; b < rs.length; b++) { if (a === b) continue;
+      const A = rs[a], B = rs[b];
+      if (a < b && A.left < B.right + 2 && A.right > B.left - 2 && A.top < B.bottom && A.bottom > B.top) return true;
+      const T = ts[b]; if (T.left < A.right && T.right > A.left && T.top < A.bottom - 1 && T.bottom > A.top + 1) return true; }
+    return false;
+  }
+  window.__tlLayout = layoutMarks; window.__tlCheck = () => ({ compact: tl.classList.contains('compact'), overlap: marksOverlap() });
+  let lastW = -1, lastView = '';
+  (function watchLayout() { const w = tl.offsetWidth; if (w !== lastW || state.view !== lastView || (w && !tl.classList.contains('compact') && marksOverlap())) { lastW = w; lastView = state.view; layoutMarks(); } setTimeout(watchLayout, 250); })();
   requestAnimationFrame(() => requestAnimationFrame(layoutMarks));
   window.addEventListener('resize', layoutMarks);
-  if (window.ResizeObserver) { let lw = 0; new ResizeObserver(() => { const w = tl.querySelector('.tl-track').clientWidth; if (Math.abs(w - lw) > 1) { lw = w; layoutMarks(); } }).observe(tl.querySelector('.tl-track')); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutMarks);
   tl.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { state.rate = +b.dataset.rate; document.body.style.setProperty('--rate', state.rate); tl.querySelectorAll('[data-rate]').forEach(x => x.classList.toggle('on', x === b)); });
   const fmt = (t) => { const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -262,10 +295,14 @@
   { const q = new URLSearchParams(location.search); if (q.get('sv')) enterSV(+q.get('sv')); if (q.get('rate')) { const bt = tl.querySelector(`[data-rate="${q.get('rate')}"]`); if (bt) bt.click(); } }
   // ================= per-frame hooks =================
   window.__svTick = function () { if (sv.on) applyCam(); };
+  const nowEl = $('#tlNow'); let lastDock = 0;
   (function ui() {
     viewClass();
     if (!scrubbing) range.value = state.simT.toFixed(2);
     $('#tlTime').textContent = fmt(state.simT / SHOWN) + ' / ' + fmt(TOTAL / SHOWN);   // shown in default-speed (1×) seconds
+    { let cur = marks[0][0]; for (const [n, t] of marks) if (state.simT >= t - 0.01) cur = n; const txt = cur + ' · ' + fmt(state.simT / SHOWN) + ' / ' + fmt(TOTAL / SHOWN);
+      if (nowEl.dataset.t !== txt) { nowEl.dataset.t = txt; nowEl.innerHTML = '<b>' + cur + '</b><span class="tn-t"> · ' + fmt(state.simT / SHOWN) + ' / ' + fmt(TOTAL / SHOWN) + '</span>'; } }
+    { const dh = dock.offsetHeight; if (dh && dh !== lastDock) { lastDock = dh; document.body.style.setProperty('--dockh', dh + 'px'); } }
     if (sv.on && state.view === 'v3d') placeArrows();
     if (sv.on && state.view !== 'v3d') exitSV();
     requestAnimationFrame(ui);

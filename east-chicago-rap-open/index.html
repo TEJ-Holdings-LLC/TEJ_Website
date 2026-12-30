@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>East Chicago - Rendering (RAP + Open)</title>
-<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=3.11">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3.11">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=3.13">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3.13">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -193,11 +193,15 @@ body.paused .plan .route{animation:none}
   .brand .logo img{height:17px} nav.tabs button{padding:6px 6px;font-size:11px} .dock button{padding:8px 8px;font-size:12px} .dock .sep{margin:6px 0} .mode button{padding:6px 6px} .mode svg{width:14px;height:14px}
 }
 @media (prefers-reduced-motion: reduce){ aside.side{transition:none} }
+
+.pmeta{position:absolute;left:14px;top:14px;z-index:4;display:flex;align-items:center;padding:6px 8px;border-radius:12px;background:rgba(12,14,18,.55);color:#fff;pointer-events:none}
+.pm-n circle{fill:none;stroke:#fff;stroke-width:1.4}.pm-n path{fill:#fff}.pm-n text{font:800 12px Inter,system-ui,sans-serif;text-anchor:middle;fill:#fff}
+@media (max-width: 980px){ .pmeta{top:62px;left:10px;padding:5px 6px} }
 </style>
 </head>
 <body class="paused">
 <header>
-  <div class="brand"><div class="logo"><img src="logo.png?v=3.11" alt="TejHoldings"></div>
+  <div class="brand"><div class="logo"><img src="logo.png?v=3.13" alt="TejHoldings"></div>
     <div class="addr"><b>1300 W 145th Street · East Chicago, IN</b><span>Industrial Outdoor Storage — Truck &amp; Trailer Yard</span></div></div>
   <nav class="tabs" id="tabs">
     <button data-v="vbefore" class="on">Site Today</button>
@@ -218,9 +222,9 @@ body.paused .plan .route{animation:none}
       <button class="cta" data-go="v3d">See it developed →</button>
     </div>
     <div class="gallery">
-      <figure style="flex:1.624"><img src="site-1.png?v=3.11" alt="Site today — aerial"><figcaption>Looking north from W 145th Street</figcaption></figure>
-      <figure style="flex:0.852"><img src="site-2.png?v=3.11" alt="Site today — context"><figcaption>Top view · between the CSX West &amp; East Wye</figcaption></figure>
-      <figure style="flex:1.009"><img src="site-3.png?v=3.11" alt="Site today — close"><figcaption>Looking south toward W 145th Street</figcaption></figure>
+      <figure style="flex:1.624"><img src="site-1.png?v=3.13" alt="Site today — aerial"><figcaption>Looking north from W 145th Street</figcaption></figure>
+      <figure style="flex:0.852"><img src="site-2.png?v=3.13" alt="Site today — context"><figcaption>Top view · between the CSX West &amp; East Wye</figcaption></figure>
+      <figure style="flex:1.009"><img src="site-3.png?v=3.13" alt="Site today — close"><figcaption>Looking south toward W 145th Street</figcaption></figure>
     </div>
     <div class="facts">
       <div class="fact"><b>3.99 AC</b><span>173,675 SF site</span></div>
@@ -287,15 +291,15 @@ body.paused .plan .route{animation:none}
     </div>
   </section>
 </main>
-<script src="site-data.js?v=3.11"></script>
-<script src="logo-data.js?v=3.11"></script>
-<script src="sim.js?v=3.11"></script>
-<script src="geo3d.js?v=3.11"></script>
-<script src="scene3d.js?v=3.11"></script>
-<script src="render3d.js?v=3.11"></script>
-<script src="plan2d.js?v=3.11"></script>
-<script src="app.js?v=3.11"></script>
+<script src="site-data.js?v=3.13"></script>
+<script src="logo-data.js?v=3.13"></script>
+<script src="sim.js?v=3.13"></script>
+<script src="geo3d.js?v=3.13"></script>
+<script src="scene3d.js?v=3.13"></script>
+<script src="render3d.js?v=3.13"></script>
+<script src="plan2d.js?v=3.13"></script>
+<script src="app.js?v=3.13"></script>
 <script>{const d=document.getElementById("pdet"),x=document.getElementById("pdetX");if(d)d.onclick=()=>document.body.classList.add("det");if(x)x.onclick=()=>document.body.classList.remove("det");}</script>
-<script src="svtl.js?v=3.11"></script>
+<script src="svtl.js?v=3.13"></script>
 </body>
 </html>

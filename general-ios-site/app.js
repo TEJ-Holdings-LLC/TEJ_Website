@@ -3,24 +3,41 @@
   const $ = (s) => document.querySelector(s);
   const D = window.SITE_DATA;
   const RATE = 1.0;
-  const state = { view: 'v3d', night: false, playing: false, simT: 84 };
+  const QS0 = new URLSearchParams(location.search);
+  // phones & small tablets: lighter rendering (desktop is unchanged)
+  window.__LOWPOWER = QS0.get('lowpower') === '1' || (QS0.get('lowpower') !== '0' && (window.matchMedia && matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) <= 900);
+  const state = { view: 'v3d', night: false, playing: false, simT: 0, autoStarted: false };
 
   // ---------- tabs & mode ----------
   function show(v) {
     state.view = v;
     document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id === v));
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-    if (v === 'v2d') { if (!plan) plan = Plan2D.build($('#planwrap')); if (R) Plan2D.setBase(plan, R, state.night); }
+    if (v === 'v2d') {
+      if (!plan) { plan = Plan2D.build($('#planwrap')); Plan2D.attachZoom(plan, $('#planwrap'), { renderer: () => R, night: () => state.night, padBottom: planPadBottom }); }
+      if (R) Plan2D.setBase(plan, R, state.night);
+      Plan2D.refit(plan);
+    }
+    if (v === 'v3d' && !state.camTouched && R) { requestAnimationFrame(() => { if (!state.camTouched && !camAnim) Object.assign(R.cam, presetFor('hero')); }); }
+    // the truck sequence always begins at its first step and starts by itself the first time the plan or the model is opened
+    if ((v === 'v2d' || v === 'v3d') && !state.autoStarted) { state.autoStarted = true; if (!QS0.get('t')) state.simT = 0; if (window.__setPlaying) window.__setPlaying(true); else state.playing = true; }
+    document.body.classList.remove('det');
     try { history.replaceState(null, '', '#' + ({ vbefore: 'site-today', v2d: 'site-plan', v3d: 'model' })[v]); } catch (e) { }
   }
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.v));
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+  function planPadBottom() {
+    const tl = document.getElementById('timeline'), wrap = $('#planwrap');
+    if (!tl || !wrap || !tl.offsetHeight) return 24;
+    return Math.max(24, wrap.getBoundingClientRect().bottom - tl.getBoundingClientRect().top + 12);
+  }
   function setMode(m) {
     state.night = m === 'night';
     document.body.classList.toggle('night', state.night);
     document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     if (R) R.night = state.night;
-    if (plan && R && state.view === 'v2d') Plan2D.setBase(plan, R, state.night);
+    if (plan && R && state.view === 'v2d') { Plan2D.setBase(plan, R, state.night); Plan2D.nightChanged(plan); }
+    needFrames = 3;
   }
   document.querySelectorAll('#mode button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 
@@ -45,7 +62,7 @@
     return p;
   }
   function goCam(name) {
-    if (!R) return; zoomGoal = null; zoomAnchor = null; goalYaw = goalPitch = null; vel = { yaw: 0, pitch: 0, px: 0, py: 0 };
+    if (!R) return; state.camTouched = true; zoomGoal = null; zoomAnchor = null; goalYaw = goalPitch = null; vel = { yaw: 0, pitch: 0, px: 0, py: 0 };
     const to = presetFor(name), from = { target: R.cam.target.slice(), yaw: R.cam.yaw, pitch: R.cam.pitch, dist: R.cam.dist };
     let dy = to.yaw - from.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
     camAnim = { from, to: Object.assign({}, to, { yaw: from.yaw + dy }), t0: performance.now(), dur: 1400 };
@@ -115,7 +132,7 @@
     let drag = null; const ptrs = new Map();
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('pointerdown', e => {
-      canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      state.camTouched = true; canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
       drag = { pan: e.button === 2 || e.button === 1 || e.shiftKey || e.ctrlKey || e.metaKey };
       pivot = drag.pan ? null : (groundAt(e.clientX, e.clientY) || null); lowQ();
       camAnim = null; vel = { yaw: 0, pitch: 0, px: 0, py: 0 }; canvas.classList.add('drag');
@@ -139,7 +156,7 @@
     const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) { drag = null; canvas.classList.remove('drag'); } };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('wheel', e => {
-      e.preventDefault(); lowQ();
+      e.preventDefault(); lowQ(); state.camTouched = true;
       let dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
       const k = e.ctrlKey ? 0.012 : 0.0016;                       // trackpad pinch arrives as ctrl+wheel
       zoomAt(Math.exp(Math.max(-0.6, Math.min(0.6, dy * k))), e.clientX, e.clientY);
@@ -171,7 +188,9 @@
   // ---------- loop ----------
   const QS = new URLSearchParams(location.search); const MAXF = +(QS.get('frames') || 0); let nF = 0;
   if (QS.get('t')) state.simT = +QS.get('t'); if (QS.get('night')) setTimeout(() => setMode('night')); if (QS.get('cam')) setTimeout(() => { Object.assign(R.cam, JSON.parse(JSON.stringify(PRESETS[QS.get('cam')]))); });
-  let lastT = performance.now();
+  let lastT = performance.now(), lastDraw = 0, needFrames = 3, lastSig = '';
+  window.addEventListener('resize', () => { needFrames = 3; });
+  document.addEventListener('visibilitychange', () => { needFrames = 3; lastT = performance.now(); });
   function loop(now) {
     if (MAXF && ++nF > MAXF) return;
     if (MAXF) now = lastT + 1;
@@ -180,7 +199,15 @@
     // animation clock uses real elapsed time, so 1x / 2x / 4x hold their pace at any frame rate
     if (state.playing && !state.scrubbing) state.simT = (state.simT + Math.min(real, 0.5) * (state.rate || RATE)) % SiteSim.TOTAL;
     const pose = SiteSim.pose(state.simT), arm = SiteSim.arm(state.simT), veh = SiteSim.vehicles(state.simT), door = SiteSim.door(state.simT);
-    if (state.view === 'v3d' && R && !document.hidden) {
+    let drawNow = true;
+    if (window.__LOWPOWER && state.view === 'v3d' && R) {
+      // phones: up to 30 fps while anything moves, 8 fps when the scene is still (keeps the camera LEDs blinking)
+      const c = R.cam, sig = [c.target[0], c.target[1], c.target[2], c.yaw, c.pitch, c.dist, c.fov].map(v => v.toFixed(3)).join(',') + '|' + state.simT.toFixed(2) + '|' + state.night + '|' + canvas.clientWidth + 'x' + canvas.clientHeight;
+      const moving = sig !== lastSig || camAnim || needFrames > 0;
+      const minGap = moving ? 1000 / 31 : 1000 / 8;
+      if (now - lastDraw < minGap) drawNow = false; else { lastDraw = now; lastSig = sig; if (needFrames > 0) needFrames--; }
+    }
+    if (state.view === 'v3d' && R && !document.hidden && drawNow) {
       if (camAnim) {
         const k = Math.min(1, (now - camAnim.t0) / camAnim.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
         const f = camAnim.from, t = camAnim.to;
@@ -190,6 +217,7 @@
       }
       if (!state.sv && !camAnim) { inertia(dt); zoomStep(dt); }
       if (window.__svTick) window.__svTick(dt);
+      { const asp = canvas.clientWidth / Math.max(1, canvas.clientHeight); R.fogBoost = (asp < 1.2 && !state.sv) ? Math.max(0, R.cam.dist - 1000) : 0; }
       R.frame({ pose, arm, veh, door, doors: SiteSim.doors ? SiteSim.doors(state.simT) : null, bayX: SiteSim.BAY_X, doorY: SiteSim.DOOR_Y }, now / 1000);
       $('#statusTxt').textContent = stageText(state.simT);
     }
@@ -198,7 +226,7 @@
   }
   requestAnimationFrame(loop);
 
-  const h = (location.hash || '').slice(1);
-  if (h === 'site-plan') show('v2d'); else if (h === 'site-today') show('vbefore');
+  // every visit opens on the first tab, whatever the address ends with
+  { const dv = QS0.get('view'); show(dv === 'plan' ? 'v2d' : dv === 'model' ? 'v3d' : 'vbefore'); }
   window.__app = { state, show, setMode, goCam, R: () => R };
 })();
