@@ -242,10 +242,10 @@
   ];
   function phaseAt(tt) { let ph = BEATS[0][1]; for (const b of BEATS) if (b[0] <= tt) ph = b[1]; return ph; }
   function status(tt) { tt = ((tt % TOTAL) + TOTAL) % TOTAL; let s = BEATS[0][2]; for (const b of BEATS) if (b[0] <= tt) s = b[2]; return s; }
-  const MARKS = [['Shop exit', 0], ['Hook-up', tHook - 4.0], ['Exit gate', tGateOut], ['Exit', tBlueCurb], ['Entering', tOrangeTurn - 1], ['Gate', tGateIn], ['Backing in', tOrangeRev], ['Unhook', tDrop - 4.0], ['To shop', tBobO]];
+  const MARKS = [['Shop Exit', 0], ['Hook-Up', tHook - 4.0], ['Exit Gate', tGateOut], ['Exit', tBlueCurb], ['Entering', tOrangeTurn - 1], ['Gate', tGateIn], ['Backing In', tOrangeRev], ['Unhook', tDrop - 4.0], ['To Shop', tBobO]];
   const BANDS = [
-    { label: 'Blue truck out', color: '#2aa3ff', t0: 0, t1: tBlueGone, marks: [['Shop exit', 0], ['Backing under trailer', tBlueRev], ['Hook-up', tHook - 4.0], ['Pulling out', tHook], ['Exit gate', tGateOut], ['Exit onto W 145th St', tBlueCurb]] },
-    { label: 'Orange truck in', color: '#ff5623', t0: tA, t1: tOrangeIn + 3.5, marks: [['Arriving', tA], ['Entering', tOrangeTurn - 1], ['Gate', tGateIn], ['Backing in', tOrangeRev], ['Unhook', tDrop - 4.0], ['To shop', tBobO], ['In for service', tOrangeIn]] },
+    { label: 'Blue Truck Out', color: '#2aa3ff', t0: 0, t1: tBlueGone, marks: [['Shop Exit', 0], ['Backing Under Trailer', tBlueRev], ['Hook-Up', tHook - 4.0], ['Pulling Out', tHook], ['Exit Gate', tGateOut], ['Exit Onto W 145th St', tBlueCurb]] },
+    { label: 'Orange Truck In', color: '#ff5623', t0: tA, t1: tOrangeIn + 3.5, marks: [['Arriving', tA], ['Entering', tOrangeTurn - 1], ['Gate', tGateIn], ['Backing In', tOrangeRev], ['Unhook', tDrop - 4.0], ['To Shop', tBobO], ['In for Service', tOrangeIn]] },
   ];
 
   // Lift arm (0 closed .. 1 open), pre-simulated so it is deterministic for any t: rises while a truck

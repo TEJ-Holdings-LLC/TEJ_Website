@@ -51,7 +51,7 @@
   .timeline.compact .tl-mark.r2 i{height:5px}
   .timeline.compact .tl-now{display:block}
   .tn-t{display:none}
-  @media (max-width:980px){ .tn-t{display:inline} }
+  @media (max-width:980px){ html:not(.desk) .tn-t{display:inline} }
   .tl-time{font-size:12px;font-weight:800;color:var(--ink-2);min-width:76px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
   .tl-speed{display:flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line);flex:none}
   .tl-speed button{all:unset;cursor:pointer;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:800;color:var(--mute)}
@@ -77,10 +77,10 @@
   .svarrow svg{width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))}
   .svcursor{position:absolute;width:46px;height:20px;margin:-10px 0 0 -23px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.25);display:none;pointer-events:none}
   #dock button#bSV.on{background:var(--brand);color:#fff}
-  @media (max-width:980px){ .timeline{top:auto;bottom:calc(var(--dockh, 52px) + 22px);gap:4px;padding:6px 8px 6px 6px;width:calc(100vw - 20px)} .tl-time{display:none} .tl-mark span{display:none} .tl-track{padding-bottom:26px} .tl-btn span{display:none} .tl-btn{padding:6px 4px} .tl-play{width:34px;height:34px} .tl-speed button{padding:5px 8px}
-    .timeline .tl-now{display:block}
-    body.v-plan .timeline{left:50%;width:calc(100vw - 20px);top:auto;bottom:10px}
-    .svpanel{top:12px;left:10px;right:10px;width:auto;padding:10px} .svpanel h3,.svpanel .svhelp{display:none} .svpanel .spots{flex-direction:row;overflow-x:auto} .svpanel .spots button{white-space:nowrap;flex:none} .svexit{margin-top:8px} }
+  @media (max-width:980px){ html:not(.desk) .timeline{top:auto;bottom:calc(var(--dockh, 52px) + 22px);gap:4px;padding:6px 8px 6px 6px;width:calc(100vw - 20px)} html:not(.desk) .tl-time{display:none} html:not(.desk) .tl-mark span{display:none} html:not(.desk) .tl-track{padding-bottom:26px} html:not(.desk) .tl-btn span{display:none} html:not(.desk) .tl-btn{padding:6px 4px} html:not(.desk) .tl-play{width:34px;height:34px} html:not(.desk) .tl-speed button{padding:5px 8px}
+    html:not(.desk) .timeline .tl-now{display:block}
+    html:not(.desk) body.v-plan .timeline{left:50%;width:calc(100vw - 20px);top:auto;bottom:10px}
+    html:not(.desk) .svpanel{top:12px;left:10px;right:10px;width:auto;padding:10px} html:not(.desk) .svpanel h3,html:not(.desk) .svpanel .svhelp{display:none} html:not(.desk) .svpanel .spots{flex-direction:row;overflow-x:auto} html:not(.desk) .svpanel .spots button{white-space:nowrap;flex:none} html:not(.desk) .svexit{margin-top:8px} }
   `;
   document.head.appendChild(css);
   // replace the old dock play button (timeline owns playback)
@@ -175,15 +175,15 @@
     return [Math.max(-160, Math.min(760, x)), Math.max(-74, Math.min(-4, y))];
   }
   const SPOTS = [
-    ['West approach', -110, -30, -1.25, 0.04],
+    ['West Approach', -110, -30, -1.25, 0.04],
     ['Entrance', 298, -12, 0.0, 0.06],
-    ['West frontage', 190, -14, 0.25, 0.02],
-    ['East corner', 640, -28, 0.95, 0.03],
-    ['Across the street', 300, -68, 0.05, 0.02],
+    ['West Frontage', 190, -14, 0.25, 0.02],
+    ['East Corner', 640, -28, 0.95, 0.03],
+    ['Across the Street', 300, -68, 0.05, 0.02],
   ];
   const sv = { on: false, x: 298, y: -12, yaw: 0, pitch: 0.05, fov: 1.15, mv: null, saved: null };
   const panel = document.createElement('div'); panel.className = 'card svpanel';
-  panel.innerHTML = `<div class="eyebrow">Street View</div><h3>Street-front · curbside</h3><div class="spots">${SPOTS.map((s, i) => `<button data-spot="${i}">${s[0]}</button>`).join('')}</div>
+  panel.innerHTML = `<div class="eyebrow">Street View</div><h3>Street-Front · Curbside</h3><div class="spots">${SPOTS.map((s, i) => `<button data-spot="${i}">${s[0]}</button>`).join('')}</div>
     <div class="svhelp">Click the arrows on the ground to move · drag to look around · click the street to jump there · keyboard ↑ ↓ to move, ← → to turn</div><button class="svexit" id="svExit">Exit Street View</button>`;
   $('#v3d').appendChild(panel);
   const layer = document.createElement('div'); layer.className = 'svlayer'; $('#v3d').appendChild(layer);

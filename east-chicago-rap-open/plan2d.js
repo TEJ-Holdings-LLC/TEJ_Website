@@ -104,6 +104,7 @@
     const ui = document.createElement('div'); ui.className = 'pz';
     ui.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Show the whole site" class="pz-reset">Reset</button>';
     el.appendChild(ui);
+    { const ph = document.createElement('div'); ph.className = 'phint'; ph.textContent = 'Drag to pan · Scroll or pinch to zoom · Double-click to zoom in'; el.appendChild(ph); }
     ui.addEventListener('pointerdown', e => e.stopPropagation());
     // north arrow pinned to the corner of the screen
     { for (const g of svg.querySelectorAll('.north, .scale')) g.style.display = 'none';
@@ -117,7 +118,7 @@
     el.addEventListener('wheel', e => {
       if (!Z.view) return; e.preventDefault();
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
-      const f = Math.exp(-Math.max(-0.5, Math.min(0.5, dy * (e.ctrlKey ? 0.01 : 0.0018))));
+      const f = Math.exp(-Math.max(-0.5, Math.min(0.5, dy * ((e.ctrlKey && Math.abs(dy) < 40) ? 0.01 : 0.0018))));
       zoomAround(h, f, toSvg(e.clientX, e.clientY)); }, { passive: false });
     const ptrs = new Map(); let last = null, moved = 0;
     el.addEventListener('pointerdown', e => { if (!Z.view) return; el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); Z.anim = null; moved = 0; el.classList.add('grab'); });

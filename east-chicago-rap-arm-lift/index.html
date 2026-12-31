@@ -4,10 +4,25 @@
 <meta charset="utf-8">
 <script>/* make sure the address ends in / so the page's files load */(function(l){if(l.protocol!=='file:'&&!/\/$/.test(l.pathname)&&!/\.html$/.test(l.pathname))l.replace(l.pathname+'/'+l.search+l.hash);})(location);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* fit-to-screen: on laptops / PCs the panels keep the same size at any browser zoom; Ctrl +/- zoom the model */
+(function(){var d=document.documentElement;
+function cls(){var r=window.devicePixelRatio||1,desk=!!(window.matchMedia&&matchMedia('(hover: hover) and (pointer: fine)').matches)&&innerWidth*r>=1100;d.classList.toggle('desk',desk);d.classList.toggle('wide',desk||innerWidth>980);return r;}
+function fit(){var r=cls(),w=innerWidth,h=innerHeight,s=1;if(d.classList.contains('wide')){s=Math.min(w/1600,h/783);s=Math.max(.72/r,Math.min(1.6,s));}d.style.setProperty('--s',s.toFixed(4));}
+function avoid(){var tl=document.querySelector('.timeline'),st=document.querySelector('.stats'),b=document.body;if(!tl||!b)return;tl.style.left='';tl.style.width='';
+if(!d.classList.contains('wide')||b.classList.contains('v-plan')||b.classList.contains('v-today')||!st||!st.offsetWidth)return;
+var s=parseFloat(getComputedStyle(d).getPropertyValue('--s'))||1,a=st.getBoundingClientRect(),t=tl.getBoundingClientRect();
+if(!(a.right>t.left&&t.right>a.left&&a.bottom>t.top&&t.bottom>a.top))return;
+var L=a.right+12,R=innerWidth-12,W=Math.min(t.width,R-L);tl.style.width=(W/s)+'px';tl.style.left=((L+R)/2/s)+'px';}
+function all(){fit();requestAnimationFrame(avoid);}
+all();addEventListener('resize',all);addEventListener('load',all);
+addEventListener('keydown',function(e){if(!(e.ctrlKey||e.metaKey)||e.altKey)return;var k=e.key,c=e.code,a=(k==='+'||k==='='||c==='NumpadAdd')?'in':(k==='-'||k==='_'||c==='NumpadSubtract')?'out':(k==='0'||c==='Numpad0')?'reset':null;if(!a)return;
+var b=document.body;if(!b||b.classList.contains('v-today'))return;var q=b.classList.contains('v-plan')?'#v2d .pz [data-z="'+a+'"]':'.pz3 [data-z3="'+a+'"]';var btn=[].slice.call(document.querySelectorAll(q)).filter(function(x){return x.offsetWidth;})[0];if(!btn)return;e.preventDefault();btn.click();},true);
+var gs=1;addEventListener('gesturestart',function(e){gs=1;},true);addEventListener('gesturechange',function(e){var t=document.elementFromPoint(e.clientX,e.clientY);if(!t||!t.closest||!t.closest('#v3d canvas,.planwrap'))return;e.preventDefault();var r=e.scale/gs;gs=e.scale;if(!(r>0))return;var dy=Math.max(-36,Math.min(36,-Math.log(r)/0.011));t.dispatchEvent(new WheelEvent('wheel',{deltaY:dy,ctrlKey:true,clientX:e.clientX,clientY:e.clientY,bubbles:true,cancelable:true}));},{capture:true,passive:false});
+addEventListener('DOMContentLoaded',function(){all();new MutationObserver(function(){requestAnimationFrame(avoid);}).observe(document.body,{attributes:true,attributeFilter:['class']});});})();</script>
 <meta name="robots" content="noindex, nofollow">
 <title>East Chicago - Rendering (RAP + Arm Lift)</title>
-<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=3.13">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3.13">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=3.17">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3.17">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -155,12 +170,12 @@ body.paused .plan .route{animation:none}
 .fact span{font-size:12.5px;color:var(--mute);font-weight:700}
 
 @media (max-width: 980px){
-  header{padding:0 10px;gap:8px} .brand .addr{display:none} .brand .logo{height:34px;padding:3px 6px} .brand .logo img{height:26px}
-  nav.tabs{margin:0 auto} nav.tabs button{padding:8px 9px;font-size:12px;white-space:nowrap} .mode button{padding:8px 9px} .mode span{display:none}
-  #v2d.on{grid-template-columns:1fr} aside.side{display:none}
-  .stats{width:auto;right:22px;bottom:auto;top:16px;padding:12px 14px} .stats h2,.feat{display:none} .kpi b{font-size:17px}
-  .hint{display:none} .dock{bottom:14px;flex-wrap:wrap;justify-content:center;width:calc(100% - 28px)}
-  .gallery{flex-direction:column} .gallery figure{flex:none!important;width:100%} .facts{grid-template-columns:1fr 1fr}
+  html:not(.desk) header{padding:0 10px;gap:8px} html:not(.desk) .brand .addr{display:none} html:not(.desk) .brand .logo{height:34px;padding:3px 6px} html:not(.desk) .brand .logo img{height:26px}
+  html:not(.desk) nav.tabs{margin:0 auto} html:not(.desk) nav.tabs button{padding:8px 9px;font-size:12px;white-space:nowrap} html:not(.desk) .mode button{padding:8px 9px} html:not(.desk) .mode span{display:none}
+  html:not(.desk) #v2d.on{grid-template-columns:1fr} html:not(.desk) aside.side{display:none}
+  html:not(.desk) .stats{width:auto;right:22px;bottom:auto;top:16px;padding:12px 14px} html:not(.desk) .stats h2,html:not(.desk) .feat{display:none} html:not(.desk) .kpi b{font-size:17px}
+  html:not(.desk) .hint{display:none} html:not(.desk) .dock{bottom:14px;flex-wrap:wrap;justify-content:center;width:calc(100% - 28px)}
+  html:not(.desk) .gallery{flex-direction:column} html:not(.desk) .gallery figure{flex:none!important;width:100%} html:not(.desk) .facts{grid-template-columns:1fr 1fr}
 }
 
 /* plan zoom controls */
@@ -173,35 +188,88 @@ body.paused .plan .route{animation:none}
 .pz .pz-reset{font-size:11px;font-weight:800;height:30px}
 .pdet,.pdet-x{display:none}
 @media (max-width: 980px){
-  .stats{left:10px;right:10px;top:10px;padding:10px 12px} .stats .eyebrow{font-size:10px}
-  .kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px} .kpi{padding:8px 9px} .kpi[style]{grid-column:auto!important} .kpi b{font-size:16px} .kpi span{font-size:10.5px}
-  .dock{gap:2px;padding:5px} .dock button{padding:9px 10px;font-size:12.5px}
-  .pz{right:10px;top:10px} .pz button{width:38px;height:38px}
-  .pdet{all:unset;display:block;position:absolute;left:10px;top:10px;z-index:4;cursor:pointer;padding:10px 14px;border-radius:12px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--glass-b);box-shadow:var(--shadow);font-size:13px;font-weight:800;color:var(--ink)}
-  #v2d.on{grid-template-columns:minmax(0,1fr)}
-  aside.side{display:block;position:absolute;left:0;right:0;bottom:0;max-height:78%;z-index:9;border-left:0;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);transform:translateY(105%);transition:transform .25s ease;padding:22px 20px 26px}
-  body.det aside.side{transform:none}
-  .pdet-x{all:unset;display:grid;position:absolute;right:12px;top:10px;width:40px;height:40px;place-items:center;cursor:pointer;font-size:26px;font-weight:700;color:var(--mute)}
-  #vbefore{padding:20px 14px 30px} .before-head h1 br{display:none} .cta{padding:12px 16px}
-  .facts{gap:10px} .fact{padding:12px 14px} .fact b{font-size:20px}
+  html:not(.desk) .stats{left:10px;right:10px;top:10px;padding:10px 12px} html:not(.desk) .stats .eyebrow{font-size:10px}
+  html:not(.desk) .kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px} html:not(.desk) .kpi{padding:8px 9px} html:not(.desk) .kpi[style]{grid-column:auto!important} html:not(.desk) .kpi b{font-size:16px} html:not(.desk) .kpi span{font-size:10.5px}
+  html:not(.desk) .dock{gap:2px;padding:5px} html:not(.desk) .dock button{padding:9px 10px;font-size:12.5px}
+  html:not(.desk) .pz{right:10px;top:10px} html:not(.desk) .pz button{width:38px;height:38px}
+  html:not(.desk) .pdet{all:unset;display:block;position:absolute;left:10px;top:10px;z-index:4;cursor:pointer;padding:10px 14px;border-radius:12px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--glass-b);box-shadow:var(--shadow);font-size:13px;font-weight:800;color:var(--ink)}
+  html:not(.desk) #v2d.on{grid-template-columns:minmax(0,1fr)}
+  html:not(.desk) aside.side{display:block;position:absolute;left:0;right:0;bottom:0;max-height:78%;z-index:9;border-left:0;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);transform:translateY(105%);transition:transform .25s ease;padding:22px 20px 26px}
+  html:not(.desk) body.det aside.side{transform:none}
+  html:not(.desk) .pdet-x{all:unset;display:grid;position:absolute;right:12px;top:10px;width:40px;height:40px;place-items:center;cursor:pointer;font-size:26px;font-weight:700;color:var(--mute)}
+  html:not(.desk) #vbefore{padding:20px 14px 30px} html:not(.desk) .before-head h1 br{display:none} html:not(.desk) .cta{padding:12px 16px}
+  html:not(.desk) .facts{gap:10px} html:not(.desk) .fact{padding:12px 14px} html:not(.desk) .fact b{font-size:20px}
 }
 @media (max-width: 480px){
-  header{padding:0 8px;gap:6px} .brand{flex:none} .brand .logo{height:28px;padding:2px 4px} .brand .logo img{height:20px}
-  nav.tabs{padding:3px;gap:1px;min-width:0} nav.tabs button{padding:7px 8px;font-size:11.5px} .mode{padding:3px} .mode button{padding:7px 8px}
+  html:not(.desk) header{padding:0 8px;gap:6px} html:not(.desk) .brand{flex:none} html:not(.desk) .brand .logo{height:28px;padding:2px 4px} html:not(.desk) .brand .logo img{height:20px}
+  html:not(.desk) nav.tabs{padding:3px;gap:1px;min-width:0} html:not(.desk) nav.tabs button{padding:7px 8px;font-size:11.5px} html:not(.desk) .mode{padding:3px} html:not(.desk) .mode button{padding:7px 8px}
 }
 @media (max-width: 380px){
-  .brand .logo img{height:17px} nav.tabs button{padding:6px 6px;font-size:11px} .dock button{padding:8px 8px;font-size:12px} .dock .sep{margin:6px 0} .mode button{padding:6px 6px} .mode svg{width:14px;height:14px}
+  html:not(.desk) .brand .logo img{height:17px} html:not(.desk) nav.tabs button{padding:6px 6px;font-size:11px} html:not(.desk) .dock button{padding:8px 8px;font-size:12px} html:not(.desk) .dock .sep{margin:6px 0} html:not(.desk) .mode button{padding:6px 6px} html:not(.desk) .mode svg{width:14px;height:14px}
 }
 @media (prefers-reduced-motion: reduce){ aside.side{transition:none} }
 
 .pmeta{position:absolute;left:14px;top:14px;z-index:4;display:flex;align-items:center;padding:6px 8px;border-radius:12px;background:rgba(12,14,18,.55);color:#fff;pointer-events:none}
 .pm-n circle{fill:none;stroke:#fff;stroke-width:1.4}.pm-n path{fill:#fff}.pm-n text{font:800 12px Inter,system-ui,sans-serif;text-anchor:middle;fill:#fff}
-@media (max-width: 980px){ .pmeta{top:62px;left:10px;padding:5px 6px} }
+@media (max-width: 980px){ html:not(.desk) .pmeta{top:62px;left:10px;padding:5px 6px} }
+
+/* ---------- first page: everything on one screen on laptops / PCs ---------- */
+.fitrow{margin-left:auto;margin-right:auto}
+#vbefore .facts{margin-bottom:16px}
+@media (min-width: 981px){ .gallery.fitrow{flex-wrap:wrap;row-gap:16px;align-items:flex-start} }
+ html.desk .gallery.fitrow{flex-wrap:wrap;row-gap:16px;align-items:flex-start} 
+.gallery figure.zoomable{cursor:zoom-in}
+.gallery figure.zoomable img{transition:transform .35s ease}
+.gallery figure.zoomable:hover img{transform:scale(1.025)}
+.lbox{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(8,10,14,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:zoom-out;padding:3vh 3vw}
+.lbox.on{display:flex}
+.lbox figure{margin:0;max-width:94vw;max-height:94vh;display:flex;flex-direction:column;align-items:center;gap:10px}
+.lbox img{max-width:94vw;max-height:86vh;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5);display:block}
+.lbox figcaption{color:#fff;font-weight:700;font-size:14px}
+.lbox button{all:unset;cursor:pointer;position:absolute;top:18px;right:22px;color:#fff;font-size:30px;line-height:1;font-weight:400}
+@media (min-width: 981px){
+  #vbefore.on{display:flex;flex-direction:column;padding:22px clamp(18px,3.4vw,54px) 22px}
+  #vbefore .before-head{margin-bottom:16px}
+  #vbefore .facts{margin:0 0 16px}
+  #vbefore .fitrow{flex:none;width:100%}
+}
+
+  html.desk #vbefore.on{display:flex;flex-direction:column;padding:22px clamp(18px,3.4vw,54px) 22px}
+  html.desk #vbefore .before-head{margin-bottom:16px}
+  html.desk #vbefore .facts{margin:0 0 16px}
+  html.desk #vbefore .fitrow{flex:none;width:100%}
+
+@media (prefers-reduced-motion: reduce){ aside.side{transition:none} }
+
+/* ---------- fit-to-screen panels (laptops / PCs) ---------- */
+:root{--s:1}
+@media (min-width: 981px){
+  header,.card,.timeline,.pz,.pmeta,.svpanel,aside.side{zoom:var(--s)}
+  main{top:calc(68px * var(--s))}
+  #v2d.on{grid-template-columns:1fr calc(360px * var(--s))}
+  html body .timeline{width:min(860px, calc((100vw - 40px * var(--s)) / var(--s)))}
+  html body.v-plan .timeline{left:calc((100vw - 360px * var(--s)) / (2 * var(--s)));width:min(760px, calc((100vw - 400px * var(--s)) / var(--s)))}
+}
+
+  html.desk header,html.desk .card,html.desk .timeline,html.desk .pz,html.desk .pmeta,html.desk .svpanel,html.desk aside.side{zoom:var(--s)}
+  html.desk main{top:calc(68px * var(--s))}
+  html.desk #v2d.on{grid-template-columns:1fr calc(360px * var(--s))}
+  html.desk body .timeline{width:min(860px, calc((100vw - 40px * var(--s)) / var(--s)))}
+  html.desk body.v-plan .timeline{left:calc((100vw - 360px * var(--s)) / (2 * var(--s)));width:min(760px, calc((100vw - 400px * var(--s)) / var(--s)))}
+
+
+/* model zoom buttons (3D) and plan hint */
+.pz3{position:absolute;right:22px;top:72px;z-index:4}
+.phint{position:absolute;right:66px;top:14px;z-index:4;padding:9px 14px;font-size:12px;font-weight:600;color:var(--mute);border-radius:12px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--glass-b);pointer-events:none;white-space:nowrap}
+body.sv .pz3{display:none}
+@media (min-width: 981px){ .phint{zoom:var(--s)} }
+ html.desk .phint{zoom:var(--s)} 
+@media (max-width: 980px){ html:not(.desk) .pz3{right:10px;top:50%;transform:translateY(-50%)} html:not(.desk) .phint{display:none} }
 </style>
 </head>
 <body class="paused">
 <header>
-  <div class="brand"><div class="logo"><img src="logo.png?v=3.13" alt="TejHoldings"></div>
+  <div class="brand"><div class="logo"><img src="logo.png?v=3.17" alt="TejHoldings"></div>
     <div class="addr"><b>1300 W 145th Street · East Chicago, IN</b><span>Industrial Outdoor Storage — Truck &amp; Trailer Yard</span></div></div>
   <nav class="tabs" id="tabs">
     <button data-v="vbefore" class="on">Site Today</button>
@@ -221,16 +289,16 @@ body.paused .plan .route{animation:none}
         <p>APN 45-03-29-501-002.000-024 · north side of W 145th Street, between the CSX West Wye and East Wye, next to Sheffield Metals International.</p></div>
       <button class="cta" data-go="v3d">See it developed →</button>
     </div>
-    <div class="gallery">
-      <figure style="flex:1.624"><img src="site-1.png?v=3.13" alt="Site today — aerial"><figcaption>Looking north from W 145th Street</figcaption></figure>
-      <figure style="flex:0.852"><img src="site-2.png?v=3.13" alt="Site today — context"><figcaption>Top view · between the CSX West &amp; East Wye</figcaption></figure>
-      <figure style="flex:1.009"><img src="site-3.png?v=3.13" alt="Site today — close"><figcaption>Looking south toward W 145th Street</figcaption></figure>
-    </div>
     <div class="facts">
-      <div class="fact"><b>3.99 AC</b><span>173,675 SF site</span></div>
+      <div class="fact"><b>3.99 AC</b><span>173,675 SF Site</span></div>
       <div class="fact"><b>594.71'</b><span>Frontage on W 145th St</span></div>
-      <div class="fact"><b>2</b><span>CSX wye tracks on both sides</span></div>
-      <div class="fact"><b>75</b><span>Trailer stalls once developed</span></div>
+      <div class="fact"><b>2</b><span>CSX Wye Tracks on Both Sides</span></div>
+      <div class="fact"><b>75</b><span>Trailer Stalls Once Developed</span></div>
+    </div>
+    <div class="gallery fitrow" data-fill="1">
+      <figure data-a="1.624" style="flex:1.624"><img data-py="41" src="site-1.png?v=3.17" alt="Site today — looking north"><figcaption>Looking North from W 145th Street</figcaption></figure>
+      <figure data-a="0.852" style="flex:0.852"><img data-py="60" src="site-2.png?v=3.17" alt="Site today — top view"><figcaption>Top View · Between the CSX West &amp; East Wye</figcaption></figure>
+      <figure data-a="1.009" style="flex:1.009"><img data-py="46" src="site-3.png?v=3.17" alt="Site today — looking south"><figcaption>Looking South Toward W 145th Street</figcaption></figure>
     </div>
   </section>
 
@@ -243,10 +311,10 @@ body.paused .plan .route{animation:none}
       <h2>IOS Truck &amp; Trailer Yard</h2>
       <div class="sub">1300 W 145th Street, East Chicago, IN<br>APN 45-03-29-501-002.000-024</div>
       <table class="prog">
-        <tr><td>Site area</td><td>3.99 AC</td></tr>
-        <tr><td>Trailer stalls (12' × 75')</td><td>75</td></tr>
-        <tr><td>Stormwater detention</td><td>0.41 AC</td></tr>
-        <tr><td>Main drive aisles</td><td>60'</td></tr>
+        <tr><td>Site Area</td><td>3.99 AC</td></tr>
+        <tr><td>Trailer Stalls (12' × 75')</td><td>75</td></tr>
+        <tr><td>Stormwater Detention</td><td>0.41 AC</td></tr>
+        <tr><td>Main Drive Aisles</td><td>60'</td></tr>
         <tr><td>Surface</td><td>Compacted asphalt millings (RAP)</td></tr>
         <tr><td>Access</td><td>Lift-arm gate, card / keypad</td></tr>
         <tr><td>Lighting</td><td>2 × 40' LED poles + PEMB floodlights</td></tr>
@@ -254,12 +322,12 @@ body.paused .plan .route{animation:none}
       </table>
       <h4>Legend</h4>
       <div class="lg">
-        <div><i style="background:none;border-top:2px dashed #ff5623;height:0;margin-top:5px"></i>Property line</div>
-        <div><i style="background:#2e4236"></i>Chain-link fence with inserts</div>
-        <div><i style="background:#f4f4f2;border:1px solid #999"></i>Lift-arm gate</div>
-        <div><i style="background:none;border-top:3px dashed #ff5623;height:0;margin-top:5px"></i>Arriving truck route</div>
-        <div><i style="background:none;border-top:3px dashed #2aa3ff;height:0;margin-top:5px"></i>Departing truck route</div>
-        <div><i style="background:radial-gradient(#ff3a2a,#ff3a2a00);border-radius:50%;width:12px;height:12px"></i>Security camera</div>
+        <div><i style="background:none;border-top:2px dashed #ff5623;height:0;margin-top:5px"></i>Property Line</div>
+        <div><i style="background:#2e4236"></i>Chain-Link Fence with Inserts</div>
+        <div><i style="background:#f4f4f2;border:1px solid #999"></i>Lift-Arm Gate</div>
+        <div><i style="background:none;border-top:3px dashed #ff5623;height:0;margin-top:5px"></i>Arriving Truck Route</div>
+        <div><i style="background:none;border-top:3px dashed #2aa3ff;height:0;margin-top:5px"></i>Departing Truck Route</div>
+        <div><i style="background:radial-gradient(#ff3a2a,#ff3a2a00);border-radius:50%;width:12px;height:12px"></i>Security Camera</div>
       </div>
     </aside>
   </section>
@@ -269,16 +337,17 @@ body.paused .plan .route{animation:none}
     <div class="vignette"></div>
     <div class="fallback" id="fallback">This 3D model needs WebGL. Please open it in a current desktop or mobile browser.</div>
     <div class="card status" id="status" style="display:none"><span class="dot"></span><span id="statusTxt">Truck arriving</span></div>
-    <div class="card hint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+    <div class="card hint">Drag to orbit · Scroll or pinch to zoom · Right-drag to pan</div>
+    <div class="pz pz3"><button type="button" data-z3="in" aria-label="Zoom in">+</button><button type="button" data-z3="out" aria-label="Zoom out">−</button><button type="button" class="pz-reset" data-z3="reset" aria-label="Back to the starting view">Reset</button></div>
     <div class="card stats">
-      <div class="eyebrow">TejHoldings · East Chicago, IN</div>
+      <div class="eyebrow">TEJ Holdings · East Chicago, IN</div>
       <h2>A gated, lit, camera-monitored truck &amp; trailer yard</h2>
       <div class="kpis">
-        <div class="kpi"><b>3.99 AC</b><span>Site area</span></div>
+        <div class="kpi"><b>3.99 AC</b><span>Site Area</span></div>
         <div class="kpi"><b>75</b><span>Stalls · 12' × 75'</span></div>
-        <div class="kpi" style="grid-column:1 / -1"><b>24 / 7</b><span>Gated · lit · CCTV</span></div>
+        <div class="kpi" style="grid-column:1 / -1"><b>24 / 7</b><span>Gated · Lit · CCTV</span></div>
       </div>
-      <div class="feat"><i>Lift-arm gate</i><i>Chain-link fence</i><i>LED pole &amp; building lighting</i><i>Security cameras</i><i>Asphalt-millings yard</i><i>Detention</i></div>
+      <div class="feat"><i>Lift-Arm Gate</i><i>Chain-Link Fence</i><i>LED Pole &amp; Building Lighting</i><i>Security Cameras</i><i>Asphalt-Millings Yard</i><i>Detention</i></div>
     </div>
     
     </div>
@@ -292,15 +361,48 @@ body.paused .plan .route{animation:none}
     </div>
   </section>
 </main>
-<script src="site-data.js?v=3.13"></script>
-<script src="logo-data.js?v=3.13"></script>
-<script src="sim.js?v=3.13"></script>
-<script src="geo3d.js?v=3.13"></script>
-<script src="scene3d.js?v=3.13"></script>
-<script src="render3d.js?v=3.13"></script>
-<script src="plan2d.js?v=3.13"></script>
-<script src="app.js?v=3.13"></script>
+<script src="site-data.js?v=3.17"></script>
+<script src="logo-data.js?v=3.17"></script>
+<script src="sim.js?v=3.17"></script>
+<script src="geo3d.js?v=3.17"></script>
+<script src="scene3d.js?v=3.17"></script>
+<script src="render3d.js?v=3.17"></script>
+<script src="plan2d.js?v=3.17"></script>
+<script src="app.js?v=3.17"></script>
 <script>{const d=document.getElementById("pdet"),x=document.getElementById("pdetX");if(d)d.onclick=()=>document.body.classList.add("det");if(x)x.onclick=()=>document.body.classList.remove("det");}</script>
-<script src="svtl.js?v=3.13"></script>
+<script src="svtl.js?v=3.17"></script>
+<script>/* first page: size the picture row so the whole page fits on one laptop / PC screen; click a picture to enlarge */
+(function(){
+  const v=document.getElementById('vbefore'); if(!v) return;
+  function fit(){
+    const rows=[...v.querySelectorAll('.fitrow')];
+    rows.forEach(r=>{ r.style.width=''; [...r.children].forEach(f=>{ f.style.flex=f.dataset.a; const i=f.querySelector('img'); if(i){ i.style.height=''; i.style.objectFit=''; i.style.objectPosition=''; } }); });
+    if(!v.classList.contains('on')||!document.documentElement.classList.contains('wide')) return;
+    const cs=getComputedStyle(v), inner=v.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    let used=0; for(const c of v.children){ if(rows.includes(c)||getComputedStyle(c).display==='none') continue; const m=getComputedStyle(c); used+=c.getBoundingClientRect().height+parseFloat(m.marginTop)+parseFloat(m.marginBottom); }
+    const full=v.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    for(const r of rows){
+      const figs=[...r.children], a=figs.map(f=>parseFloat(f.dataset.a)), gap=parseFloat(getComputedStyle(r).columnGap)||16, m=getComputedStyle(r);
+      const H=Math.max(150,(inner-used)/rows.length-parseFloat(m.marginTop)-parseFloat(m.marginBottom)-4);
+      let best=null;
+      for(const n of (r.dataset.rows||'1').split(',').map(Number)){
+        const k=Math.ceil(figs.length/n), A=Math.max(...Array.from({length:n},(_,i)=>a.slice(i*k,i*k+k).reduce((x,y)=>x+y,0)));
+        const h=Math.min((H-(n-1)*gap)/n,(full-(k-1)*gap)/A);
+        if(!best||h>best.h+0.5) best={n,k,A,h};
+      }
+      const h=Math.floor(best.h);
+      /* fill the row edge to edge (line up with the cards): widen each frame and crop top/bottom around the Site pin */
+      const sc=(r.dataset.fill&&best.n===1)?Math.min(2,Math.max(1,(full-(best.k-1)*gap-3)/(best.A*h))):1;
+      figs.forEach((f,i)=>{ f.style.flex='0 0 '+(a[i]*h*sc).toFixed(1)+'px'; if(sc>1){ const im=f.querySelector('img'); im.style.height=h+'px'; im.style.objectFit='cover'; im.style.objectPosition='50% '+(im.dataset.py||50)+'%'; } });
+      r.style.width=sc>1?'':Math.ceil(best.A*h+(best.k-1)*gap+1)+'px';
+      if(sc>1){ const tot=figs.reduce((x,f)=>x+parseFloat(f.style.flex.split(' ')[2]),0)+(best.k-1)*gap; if(tot>full-3){ const d=(tot-full+3)/figs.length; figs.forEach(f=>{ f.style.flex='0 0 '+(parseFloat(f.style.flex.split(' ')[2])-d).toFixed(1)+'px'; }); }  const L=figs[figs.length-1]; L.style.flex='1 1 '+L.style.flex.split(' ')[2]; }
+    }
+  }
+  addEventListener('resize',fit); addEventListener('load',fit); new MutationObserver(fit).observe(v,{attributes:true,attributeFilter:['class']});
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit); fit(); setTimeout(fit,300);
+  const lb=document.createElement('div'); lb.className='lbox'; lb.innerHTML='<button type="button" aria-label="Close">×</button><figure><img alt=""><figcaption></figcaption></figure>'; document.body.appendChild(lb);
+  const close=()=>lb.classList.remove('on'); lb.addEventListener('click',close); addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+  v.querySelectorAll('.gallery figure').forEach(f=>{ f.classList.add('zoomable'); f.addEventListener('click',()=>{ const i=f.querySelector('img'); lb.querySelector('img').src=i.dataset.full||i.currentSrc||i.src; lb.querySelector('img').alt=i.alt; lb.querySelector('figcaption').textContent=(f.querySelector('figcaption')||{}).textContent||''; lb.classList.add('on'); }); });
+})();</script>
 </body>
 </html>

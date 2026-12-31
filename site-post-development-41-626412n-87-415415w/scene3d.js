@@ -621,19 +621,10 @@
     for (const r of D.rows) {
       const back = r.face === 'N' ? r.y0 + 1.2 : r.y1 - 1.2;
       for (let i = 0; i < r.n; i++) { const x = r.x0 + i * 12 + 6; box(m, frame(x, back, 0, 0), -3, 3, 0, 0.5, -0.4, 0.4, C.concrete); }
-      m.mat = 23;
-      for (let i = 0; i <= r.n; i++) {
-        const x = r.x0 + i * 12, rn = RNG(1000 + Math.round(x * 7 + r.y0 * 13));
-        const base = mix(C.white, C.gravel, 0.4 + rn() * 0.1);
-        // worn, slightly broken paint: short gaps where traffic and loose stone have taken it off
-        let y = r.y0 + 1; const yEnd = r.y1 - 1;
-        while (y < yEnd) { const seg = 6 + rn() * 14, y2 = Math.min(yEnd, y + seg); ribbon(m, [[x + (rn() - 0.5) * 0.06, y], [x + (rn() - 0.5) * 0.06, y2]], 0.33, 0.05, mix(base, C.gravel, rn() * 0.15)); y = y2 + (rn() < 0.55 ? 0.4 + rn() * 1.4 : 0); }
-      }
-      m.mat = M.PAINT;
+      for (let i = 0; i <= r.n; i++) { const x = r.x0 + i * 12; ribbon(m, [[x, r.y0 + 1], [x, r.y1 - 1]], 0.35, 0.05, mix(C.white, C.gravel, 0.3)); }
     }
     m.mat = 0;
   }
-
   // ---------------- gate ----------------
   const GATE = {};
   function addGate(m) {

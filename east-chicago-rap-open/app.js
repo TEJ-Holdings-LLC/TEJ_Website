@@ -156,7 +156,7 @@
     canvas.addEventListener('wheel', e => {
       e.preventDefault(); lowQ(); state.camTouched = true;
       let dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
-      const k = e.ctrlKey ? 0.012 : 0.0016;                       // trackpad pinch arrives as ctrl+wheel
+      const k = (e.ctrlKey && Math.abs(dy) < 40) ? 0.012 : 0.0016;                       // trackpad pinch arrives as ctrl+wheel
       zoomAt(Math.exp(Math.max(-0.6, Math.min(0.6, dy * k))), e.clientX, e.clientY);
     }, { passive: false });
     canvas.addEventListener('dblclick', e => { const g = groundAt(e.clientX, e.clientY); if (!g) return; camAnim = { from: { target: R.cam.target.slice(), yaw: R.cam.yaw, pitch: R.cam.pitch, dist: R.cam.dist }, to: { target: [g[0], 6, g[2]], yaw: R.cam.yaw, pitch: R.cam.pitch, dist: Math.max(LIM.dMin, R.cam.dist * 0.55) }, t0: performance.now(), dur: 900 }; });
@@ -226,5 +226,8 @@
 
   // every visit opens on Site Today, whatever the address ends with
   { const dv = QS0.get('view'); show(dv === 'plan' ? 'v2d' : dv === 'model' ? 'v3d' : 'vbefore'); }
+  // +, − and Reset buttons (also Ctrl + / Ctrl − / Ctrl 0): zoom toward the middle of the view
+  { const cz = f => { const b = canvas.getBoundingClientRect(); state.camTouched = true; zoomAt(f, b.left + b.width / 2, b.top + b.height / 2); };
+    document.querySelectorAll('[data-z3]').forEach(b => { b.addEventListener('pointerdown', e => e.stopPropagation()); b.onclick = () => { const a = b.dataset.z3; if (a === 'in') cz(0.8); else if (a === 'out') cz(1.25); else goCam('hero'); }; }); }
   window.__app = { state, show, setMode, goCam, R: () => R };
 })();
